@@ -152,6 +152,12 @@ class App(SimpleHTTPRequestHandler):
                         with c:
                             c.execute('DELETE FROM orders WHERE date=? AND branch=?', (date, branch))
                             c.executemany('INSERT INTO orders VALUES(?,?,?,?,?)', rows)
+                    elif self.path == '/api/reset':
+                        if not allowed: return self.reply({}, 401)
+                        copy_to(os.path.join(BACK, f'before-reset-{datetime.datetime.now():%Y%m%d-%H%M%S}.db'))
+                        with c:
+                            c.execute('DELETE FROM orders')
+                            c.execute('DELETE FROM products')
                     else: return self.reply({}, 404)
                 finally: c.close()
                 latest()
