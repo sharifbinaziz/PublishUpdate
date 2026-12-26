@@ -22,7 +22,7 @@ input,select{font:inherit;padding:9px 11px;border:1px solid #cfeadc;border-radiu
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e2f3ea;text-align:left}td input{width:90px}
 .meter{height:10px;border-radius:5px;background:#0ba562;margin:4px 0 10px}
 @media(max-width:750px){.wrap{display:block}nav{width:auto;position:static;margin-bottom:15px}nav button{display:inline-block;width:auto}}
-@media print{.top,nav,.bar,.head .btn,#msg{display:none}.wrap{padding:0}.card,.head{box-shadow:none;border:0;padding:4px}body{background:#fff;font-size:11px}td,th{border:1px solid #999;padding:3px}@page{size:A4 landscape;margin:10mm}}@font-face{font-family:'Anek Bangla';src:url(fonts/AnekBangla.ttf);font-weight:100 800}
+@media print{.top,nav,.bar,.head .btn,#msg{display:none}.wrap{padding:0}.card,.head{box-shadow:none;border:0;padding:4px}body{background:#fff;font-size:11px}td,th{border:1px solid #999;padding:3px}}@font-face{font-family:'Anek Bangla';src:url(fonts/AnekBangla.ttf);font-weight:100 800}
 body,input,select,button,dialog{font-family:'Anek Bangla','Nirmala UI',system-ui,sans-serif!important}
 body{background:linear-gradient(160deg,#eafdf3,#fff8ec) fixed;line-height:1.5}html{scroll-behavior:smooth}
 .top{background:linear-gradient(90deg,#0ba562,#3cc98a);border-radius:0 0 22px 22px;font-size:18px}
@@ -37,6 +37,16 @@ dialog{border:0;border-radius:28px;padding:24px;box-shadow:0 20px 60px #0004}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.top{display:none}}
 .printlogo{display:none}@media print{.printlogo{display:block;width:170px;margin:0 auto}}
+.receipt{display:none}
+@media print{@page{margin:0}
+.top,nav,.head,.printlogo,#msg,#view>:not(.receipt){display:none!important}
+html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block;margin:0;padding:0}.in{animation:none}
+.receipt{display:block;width:72mm;margin:0 auto;padding:3mm 1mm;font-size:12px;line-height:1.35}
+.receipt h2,.receipt p{margin:0;text-align:center}.receipt h2{font-size:16px}
+.receipt table{width:100%;margin-top:6px;border-top:1px dashed #000;border-bottom:1px dashed #000}
+.receipt td,.receipt th{border:0;padding:2px 0;vertical-align:top}
+.receipt td:last-child,.receipt th:last-child{text-align:right;white-space:nowrap;padding-left:6px;font-weight:700}
+.receipt tr{break-inside:avoid}tr:hover td{background:none}}
 </style>
 <div class="top">🍞 বাগদাদ ব্রেড ফ্যাক্টরি — কারখানার হিসাব</div>
 <div class="wrap"><nav><div class="brand"><img src="logo.png" alt="Bagdad Factory Management"></div><div id="menu"></div></nav>
@@ -96,7 +106,9 @@ function show(){
   if(page==='order')h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
     table(['পণ্য','একক','পরিমাণ'],P.map(p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${U[p.unit]}<td><input type="number" min="0" step="any" data-c="${p.code}" value="${items[p.code]||''}">`));
   if(page==='list'){
-    h='<div class="bar"><button class="btn main" onclick="print()">🖨️ কারখানার জন্য প্রিন্ট</button></div>'+
+    h=`<div class="receipt"><h2>বাগদাদ ব্রেড ফ্যাক্টরি</h2><p>কারখানার অর্ডার</p><p>তারিখ: ${day($('date').value)}</p>
+<table><tr><th>পণ্য<th>মোট</tr>${P.filter(p=>total[p.code]).map(p=>`<tr><td>${name(p.code)}<td>${bn(total[p.code])} ${unit(p.code)}`).join('')}</table>
+<p>মোট পণ্য: ${bn(Object.keys(total).length)} টি</p>${got.size<6?`<p>বাকি শাখা: ${B.filter((_,i)=>!got.has(i+1)).join(', ')}</p>`:''}</div><div class="bar"><button class="btn main" onclick="print()">`+'🖨️ কারখানার জন্য প্রিন্ট</button></div>'+
     table(['পণ্য','একক',...B,'মোট'],P.filter(p=>total[p.code]).map(p=>`<tr><td>${name(p.code)}<td>${unit(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])}</strong>`));
   }
   if(page==='orders')h=table(['শাখা','পণ্য সংখ্যা','শেষ সেভ',''],[...got].sort().map(n=>{const r=t.filter(o=>o.branch===n);
