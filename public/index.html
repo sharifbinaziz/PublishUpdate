@@ -53,6 +53,8 @@ html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block
 .receipt tr{break-inside:avoid}tr:hover td{background:none}
 .receipt .total{font-weight:700;font-size:15px;margin:4px 0}
 .receipt .end{border-top:1px dashed #000;margin-top:5px;padding-top:5px}}
+@media print{.receipt.memo td:first-child,.receipt.memo th:first-child{padding-right:4px}
+.receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){text-align:right;white-space:nowrap;padding-left:8px}}
 </style>
 <style>
 @media screen{
@@ -93,7 +95,7 @@ dialog{border-radius:3px}
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
-const PAGES={dash:'🏠 ড্যাশবোর্ড',order:'📝 নতুন অর্ডার',list:'🏭 কারখানার তালিকা',orders:'📋 জমা অর্ডার',prods:'🧁 পণ্য'};
+const PAGES={dash:'🏠 ড্যাশবোর্ড',order:'📝 নতুন অর্ডার',list:'🏭 কারখানার তালিকা',memo:'🧾 শোরুম রসিদ',prods:'🧁 পণ্য'};
 const bn=n=>Number(n).toLocaleString('bn-BD',{useGrouping:false}),U={piece:'পিস',kg:'কেজি',pack:'প্যাকেট',litre:'লিটার'};
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 let page='dash',data={orders:[],products:[]},P=[],branch=1,items={};
@@ -114,6 +116,30 @@ const price=c=>{const p=P.find(p=>p.code===c);return p?.price!=null?`৳${bn(p.p
 const catOf=c=>{const i=CATS.findIndex(x=>x[1].includes(c));return i<0?CATS.length-1:i};
 const pos=p=>{const i=CATS[p.cat][1].indexOf(p.code);return i<0?999:i};
 const grouped=(list,row,cols)=>list.map((p,i)=>(p.cat!==list[i-1]?.cat?`<tr class="cat"><th colspan="${cols}">${CATS[p.cat][0]}</th></tr>`:'')+row(p));
+// showroom memo, same items and order as the printed sheet [code, name on the sheet]
+const MEMO=[[144,'বাটার বন'],[153,'ডেনিস'],[149,'বাকরখানী'],[175,'বড় ব্রেড'],[176,'মডার্ণ ব্রেড'],[179,'সেন্ডুইস ব্রেড'],[177,'এক্সেল ব্রেড'],[170,'ছোট ব্রেড'],[171,'জোড়া বন'],[656,'জেলী বন'],[0,'মিনি জেলী বন'],[173,'ফ্রুট বন'],[880,'চপ বার্গার'],[162,'চিকেন বার্গার'],[155,'ঝাল পেটিস'],[168,'মিষ্টি পেটিস'],[163,'সিঙ্গারা'],[161,'সমুসা'],[160,'চিকেন সমুসা'],[159,'সবজি রোল'],[158,'চিকেন রোল'],[167,'পিৎজা'],[156,'সফট্ রোল'],[157,'এসপি পেটিস'],[180,'খবুজ'],[174,'ক্রিম বন'],[172,'মিনি ডেনিস']];
+const typed={},no=i=>bn(i+1).padStart(2,'০');
+const key=r=>$('date').value+'|'+branch+'|'+r.c+'|'+r.n;
+function memoRows(){
+  const o=Object.fromEntries(today().filter(o=>o.branch===branch).map(o=>[o.code,o.qty]));
+  const list=MEMO.map(([c,n])=>({c:c||P.find(p=>p.bn===n)?.code||0,n}));
+  Object.keys(o).forEach(c=>{if(!list.some(r=>r.c===+c))list.push({c:+c,n:P.find(p=>p.code===+c)?.bn||bn(c)})});
+  return list.map(r=>({...r,q:typed[key(r)]?.q??o[r.c]??'',r:typed[key(r)]?.r??P.find(p=>p.code===r.c)?.price??''}));
+}
+function fill(){
+  let sumTk=0;
+  const lines=memoRows().map((r,i)=>{
+    const a=r.q!==''&&r.r!==''?+(r.q*r.r).toFixed(2):0;sumTk+=a;
+    $('amt'+i).textContent=a?bn(a):'';
+    return r.q?`<tr><td>${esc(r.n)}<td>${bn(r.q)}<td>${r.r!==''?bn(r.r):''}<td>${a?bn(a):''}`:'';
+  });
+  const total=sumTk?bn(+sumTk.toFixed(2)):'';
+  $('mtotal').textContent=total;
+  $('memo').innerHTML=`<img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
+<div class="line"><span>${new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span><span>শোরুম রসিদ</span></div><p>শোরুম: ${B[branch-1]}<br>তারিখ: ${dmy($('date').value)}</p>
+<table><tr><th>পণ্য<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}</table>
+<div class="line total" style="border:0"><span>মোট টাকা</span><span>৳${total||bn(0)}</span></div><p class="end">ধন্যবাদ!</p>`;
+}
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
 async function send(path,body){
   const go=pass=>fetch('/api/'+path,{method:'POST',headers:pass?{'x-pass':encodeURIComponent(pass)}:{},body:JSON.stringify(body)});
@@ -155,23 +181,27 @@ function show(){
 <div class="line total" style="border:0"><span>মোট পণ্য</span><span>${bn(Object.keys(total).length)} টি</span></div><p class="end">ধন্যবাদ!</p></div><div class="bar"><button class="btn main" onclick="print()">`+'🖨️ কারখানার জন্য প্রিন্ট</button></div>'+
     table(['পণ্য','দাম / একক',...B,'মোট'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])}</strong>`,B.length+3));
   }
-  if(page==='orders')h=table(['শাখা','পণ্য সংখ্যা','শেষ সেভ',''],[...got].sort().map(n=>{const r=t.filter(o=>o.branch===n);
-    return `<tr><td>${B[n-1]}<td>${bn(r.length)}<td>${new Date(r[0].updated).toLocaleString('bn-BD')}<td><button class="btn" data-edit="${n}">বদলান</button> <button class="btn" data-del="${n}">মুছুন</button>`}));
+  if(page==='memo'){
+    const rows=memoRows();
+    h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><button class="btn main" onclick="print()">🖨️ রসিদ প্রিন্ট</button></div>`+
+    table(['সংখ্যা','বিবরণ','পরিমাণ','দর','টাকা'],rows.map((r,i)=>`<tr><td>${no(i)}<td>${esc(r.n)}<td><input type="number" min="0" step="any" data-mq="${i}" value="${r.q}"><td><input type="number" min="0" step="any" data-mr="${i}" value="${r.r}"><td id="amt${i}">`).concat('<tr><th colspan="4">মোট<th id="mtotal">'))+'<div class="receipt memo" id="memo"></div>';
+  }
   if(page==='prods')h=`<div class="bar"><input id="code" type="number" placeholder="কোড"><input id="bn" placeholder="বাংলা নাম"><input id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
     table(['পণ্য','দাম / একক',''],grouped(P,p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`,3));
   $('view').innerHTML=h;
+  if(page==='memo')fill();
 }
 document.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,date=$('date').value;
   if(d.go){page=d.go;show()}
   if(b.id==='save')send('order',{date,branch,items});
-  if(d.edit){branch=+d.edit;pick();page='order';show()}
-  if(d.del)send('order',{date,branch:+d.del,items:{}});
   if(d.pe){const p=P.find(p=>p.code==d.pe);for(const k of['code','bn','en','unit','price','cat'])$(k).value=p[k]??'';scrollTo(0,0)}
   if(d.pd)send('product',{...P.find(p=>p.code==d.pd),deleted:1});
   if(b.id==='addp')send('product',{code:+$('code').value,bn:$('bn').value,en:$('en').value,unit:$('unit').value,price:$('price').value,cat:+$('cat').value});
 };
 document.oninput=e=>{
+  const m=e.target.dataset.mq??e.target.dataset.mr;
+  if(m!==undefined){const r=memoRows()[m],k=key(r);typed[k]={...typed[k],[e.target.dataset.mq!==undefined?'q':'r']:e.target.value===''?'':+e.target.value};fill()}
   if(e.target.dataset.c)items[e.target.dataset.c]=+e.target.value;
   if(e.target.id==='find')document.querySelectorAll('.row').forEach(r=>r.hidden=!r.dataset.s.includes(e.target.value.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))));
   if(e.target.id==='find')document.querySelectorAll('.cat').forEach(c=>{let r=c.nextElementSibling;while(r&&!r.classList.contains('cat')&&r.hidden)r=r.nextElementSibling;c.hidden=!r||r.classList.contains('cat')});
