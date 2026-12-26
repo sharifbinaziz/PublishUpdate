@@ -103,6 +103,8 @@ if (not os.path.exists(DB) or not healthy(DB)) and os.path.exists(LATEST) and he
 c = connect()
 c.executescript('''CREATE TABLE IF NOT EXISTS orders(date TEXT, branch INTEGER, code INTEGER, qty REAL, updated TEXT, PRIMARY KEY(date,branch,code));
 CREATE TABLE IF NOT EXISTS products(code INTEGER PRIMARY KEY, bn TEXT, en TEXT, unit TEXT, deleted INTEGER);''')
+if 'price' not in [r['name'] for r in c.execute('PRAGMA table_info(products)')]:
+    c.execute('ALTER TABLE products ADD COLUMN price REAL')
 c.close(); latest()
 
 class App(SimpleHTTPRequestHandler):
@@ -137,7 +139,7 @@ class App(SimpleHTTPRequestHandler):
                         if not allowed: return self.reply({}, 401)
                         if int(b['code']) <= 0 or not b['en']: raise ValueError
                         daily()
-                        with c: c.execute('INSERT OR REPLACE INTO products VALUES(?,?,?,?,?)', (int(b['code']), b.get('bn', ''), b['en'], b['unit'], 1 if b.get('deleted') else 0))
+                        with c: c.execute('INSERT OR REPLACE INTO products(code,bn,en,unit,deleted,price) VALUES(?,?,?,?,?,?)', (int(b['code']), b.get('bn', ''), b['en'], b['unit'], 1 if b.get('deleted') else 0, None if b.get('price') in (None, '') else float(b['price'])))
                     elif self.path == '/api/order':
                         date, branch = b['date'], int(b['branch'])
                         if not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not 1 <= branch <= 6: raise ValueError
