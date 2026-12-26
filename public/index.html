@@ -84,7 +84,15 @@ tr.cat th{background:#087f3e;font-size:17px;text-align:left}
 th{background:#1d4630;color:#fff;border:1px solid #3c6a4f;padding:6px 8px}
 td{border:1px solid #d5e6d9;padding:6px 8px;background:#eef8f1}tr:nth-child(even) td{background:#fff}tr:hover td{background:#fff3cd}
 dialog{border-radius:3px}
+.osplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;align-items:start}
+#side{position:sticky;top:115px;max-height:calc(100vh - 125px);overflow:auto}
+@media(max-width:900px){.osplit{display:block}#side{position:static;max-height:none;margin-top:8px}}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:12px 14px 12px 16px;border-radius:14px;background:linear-gradient(#1b4a33,#10291c);color:#fff;font-weight:700;box-shadow:0 10px 30px #0005;animation:in .25s ease}
+#toast i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #3ddc84;color:#3ddc84;font:700 13px/20px sans-serif;text-align:center}
+#toast.bad i{border-color:#fbbc12;color:#fbbc12}
+#toast button{border:0;background:none;color:#cfe3d6;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 }
+@media print{#toast{display:none}}
 </style>
 <div class="bars"><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1></div><span id="clock"></span></div>
 <nav><div id="menu"></div></nav></div>
@@ -144,7 +152,15 @@ async function send(path,body,warn){
   let r=await go();
   if(r.status===401){const pass=await ask(warn);if(pass===null)return;r=await go(pass)}
   const text=r.ok?'✅ হয়ে গেছে।':r.status===401?'পাসওয়ার্ড ভুল। কিছু বদলানো হয়নি।':'সেভ হয়নি। তথ্য ঠিক আছে কিনা দেখুন।';
-  if(r.ok)await load();$('msg').textContent=text;
+  if(r.ok)await load();toast(text.replace('✅ ',''),r.ok);
+}
+let toastTimer;
+function toast(text,ok){
+  $('toast')?.remove();clearTimeout(toastTimer);
+  const t=document.createElement('div');t.id='toast';t.className=ok?'':'bad';t.setAttribute('role','status');
+  t.innerHTML=`<i>${ok?'✓':'!'}</i><span>${text}</span><button aria-label="বন্ধ করুন">×</button>`;
+  t.querySelector('button').onclick=()=>t.remove();
+  document.body.append(t);toastTimer=setTimeout(()=>t.remove(),3000);
 }
 function ask(warn='বদলাতে বা মুছতে পাসওয়ার্ড দিন'){
   const d=document.createElement('dialog');
@@ -167,8 +183,8 @@ function show(){
       table(['শোরুম','পণ্য সংখ্যা','টাকা'],B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1);return `<tr><td>${n}<td>${r.length?bn(r.length)+' টি':'অর্ডার আসেনি'}<td>৳${bn(money(r))}`}).concat(`<tr><th colspan="2">মোট<th>৳${bn(money(t))}`))+
       `<div class="bar" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-reset="1" style="color:#c4242b">🗑️ পুরো সফটওয়্যার রিসেট</button></div>`;
   }
-  if(page==='order')h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
-    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input type="number" min="0" step="any" data-c="${p.code}" value="${items[p.code]||''}">`,3));
+  if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
+    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input type="number" min="0" step="any" data-c="${p.code}" value="${items[p.code]||''}">`,3))+'</div><aside id="side"></aside></div>';
   if(page==='list'){
     h=`<div class="receipt"><img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
 <div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p>অর্ডারের তারিখ: ${dmy($('date').value)}</p>
@@ -185,6 +201,11 @@ function show(){
     table(['পণ্য','দাম / একক',''],grouped(P,p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`,3));
   $('view').innerHTML=h;
   if(page==='memo')fill();
+  if(page==='order')side();
+}
+function side(){
+  const list=P.filter(p=>items[p.code]>0);
+  $('side').innerHTML=table(['অর্ডার চার্ট','পরিমাণ'],list.map(p=>`<tr><td>${name(p.code)}<td>${bn(items[p.code])} ${unit(p.code)}`).concat(list.length?`<tr><th>মোট পণ্য<th>${bn(list.length)} টি`:[]));
 }
 document.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,date=$('date').value;
@@ -204,7 +225,8 @@ document.oninput=e=>{
   if(e.target.id==='find')document.querySelectorAll('.row').forEach(r=>r.hidden=!r.dataset.s.includes(e.target.value.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))));
   if(e.target.id==='find')document.querySelectorAll('.cat').forEach(c=>{let r=c.nextElementSibling;while(r&&!r.classList.contains('cat')&&r.hidden)r=r.nextElementSibling;c.hidden=!r||r.classList.contains('cat')});
 };
-document.onchange=e=>{if(e.target.id==='br'){branch=+e.target.value;pick();show()}if(e.target.id==='date')load()};
+document.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.c){e.preventDefault();side()}};
+document.onchange=e=>{if(e.target.dataset.c)side();if(e.target.id==='br'){branch=+e.target.value;pick();show()}if(e.target.id==='date')load()};
 const tick=()=>$('clock').textContent=new Date().toLocaleString('en-US');tick();setInterval(tick,1000);
 load();
 </script>
