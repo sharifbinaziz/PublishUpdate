@@ -1,6 +1,6 @@
 import zipfile, hashlib, json, os, glob
 os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('update', exist_ok=True)
-keyfile = r'D:\BagdadKey\signing-key.json'
+keyfile = os.environ.get('BBF_KEY') or r'D:\BagdadKey\signing-key.json'
 if not os.path.exists(keyfile): raise SystemExit('Signing key not found: ' + keyfile)
 key = json.load(open(keyfile))
 compile(open('server.py', encoding='utf-8').read(), 'server.py', 'exec')  # stop if the code is broken

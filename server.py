@@ -4,7 +4,49 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
 if sys.stdout is None: sys.stdout = sys.stderr = open(os.devnull, 'w')  # runs without a black window
+def taskbar_icon():
+    # Windows shows Edge's logo for app windows, so give our window its own identity and icon
+    try:
+        import ctypes as C, time, uuid
+        from ctypes import wintypes as W
+        u, sh, ole = C.WinDLL('user32'), C.WinDLL('shell32'), C.WinDLL('ole32')
+        home = os.environ.get('BBF_HOME') or os.path.dirname(os.path.abspath(__file__))
+        ico = os.path.join(home, 'icon.ico'); title = 'বাগদাদ ব্রেড ফ্যাক্টরি'
+        ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+        u.EnumWindows.argtypes = [ENUM, W.LPARAM]
+        u.GetWindowTextW.argtypes = [W.HWND, W.LPWSTR, C.c_int]
+        u.LoadImageW.argtypes = [W.HINSTANCE, W.LPCWSTR, W.UINT, C.c_int, C.c_int, W.UINT]; u.LoadImageW.restype = W.HANDLE
+        u.SendMessageW.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM]
+        sh.SHGetPropertyStoreForWindow.argtypes = [W.HWND, C.c_void_p, C.c_void_p]
+        class KEY(C.Structure): _fields_ = [('fmt', C.c_byte * 16), ('pid', W.DWORD)]
+        class VAR(C.Structure): _fields_ = [('vt', W.WORD), ('r', W.WORD * 3), ('p', C.c_wchar_p), ('x', C.c_void_p)]
+        guid = lambda g: (C.c_byte * 16).from_buffer_copy(uuid.UUID(g).bytes_le)
+        fmt, iid = guid('9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3'), guid('886d8eeb-8cf2-4446-8d02-cdba1dbdcf99')
+        big = u.LoadImageW(None, ico, 1, 48, 48, 0x10); small = u.LoadImageW(None, ico, 1, 16, 16, 0x10)
+        ole.CoInitialize(None)
+        found, done = [], set()
+        def check(h, _):
+            t = C.create_unicode_buffer(200); u.GetWindowTextW(h, t, 200)
+            if t.value == title: found.append(h)
+            return True
+        cb = ENUM(check)
+        for _ in range(60):
+            found.clear(); u.EnumWindows(cb, 0)
+            for h in found:
+                store = C.c_void_p()
+                if sh.SHGetPropertyStoreForWindow(h, C.byref(iid), C.byref(store)) == 0:
+                    vt = C.cast(store, C.POINTER(C.POINTER(C.c_void_p)))[0]
+                    put = C.WINFUNCTYPE(C.c_long, C.c_void_p, C.POINTER(KEY), C.POINTER(VAR))(vt[6])
+                    run = f'"{os.path.join(home, "py", "BagdadFactory.exe")}" "{os.path.join(home, "launcher.py")}"'
+                    for pid, val in ((2, run), (4, 'Bagdad Factory'), (3, ico + ',0'), (5, 'BagdadBreadFactory.Factory')):
+                        put(store, C.byref(KEY(fmt, pid)), C.byref(VAR(31, (0, 0, 0), val)))
+                    C.WINFUNCTYPE(C.c_ulong, C.c_void_p)(vt[2])(store)
+                u.SendMessageW(h, 0x80, 1, big); u.SendMessageW(h, 0x80, 0, small); done.add(h)
+            if done and _ > 10: break
+            time.sleep(0.5)
+    except Exception as e: print('Taskbar icon:', e)
 def show(url):
+    if os.name == 'nt': threading.Thread(target=taskbar_icon).start()
     try: os.startfile('msedge', arguments=f'--app={url}')  # own window, like software
     except Exception: webbrowser.open(url)
 HERE = os.path.dirname(os.path.abspath(__file__))
