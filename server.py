@@ -11,7 +11,12 @@ def taskbar_icon():
         from ctypes import wintypes as W
         u, sh, ole = C.WinDLL('user32'), C.WinDLL('shell32'), C.WinDLL('ole32')
         home = os.environ.get('BBF_HOME') or os.path.dirname(os.path.abspath(__file__))
-        ico = os.path.join(home, 'icon.ico'); title = 'বাগদাদ ব্রেড ফ্যাক্টরি'
+        ico = os.path.join(home, 'icon.ico')
+        try:  # an update only brings public/, so refresh the installed icon from it
+            import shutil
+            shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public', 'favicon.ico'), ico)
+        except OSError as e: print('Icon update:', e)
+        title = 'বাগদাদ ব্রেড ফ্যাক্টরি'
         ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
         u.EnumWindows.argtypes = [ENUM, W.LPARAM]
         u.GetWindowTextW.argtypes = [W.HWND, W.LPWSTR, C.c_int]
