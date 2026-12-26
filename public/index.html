@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<html lang="bn"><title>বাগদাদ ব্রেড ফ্যাক্টরি</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<html lang="bn" writingsuggestions="false"><title>বাগদাদ ব্রেড ফ্যাক্টরি</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,'Noto Sans Bengali',sans-serif;background:#eafdf3;color:#10261b}
 .top{background:#0ba562;color:#fff;padding:12px 30px;font-weight:700}
@@ -88,6 +88,7 @@ dialog{border-radius:3px}
 #side{position:sticky;top:115px;max-height:calc(100vh - 125px);overflow:auto}
 @media(max-width:900px){.osplit{display:block}#side{position:static;max-height:none;margin-top:8px}}
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.secret{-webkit-text-security:disc}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:12px 14px 12px 16px;border-radius:14px;background:linear-gradient(#1b4a33,#10291c);color:#fff;font-weight:700;box-shadow:0 10px 30px #0005;animation:in .25s ease}
 #toast i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #3ddc84;color:#3ddc84;font:700 13px/20px sans-serif;text-align:center}
 #toast.bad i{border-color:#fbbc12;color:#fbbc12}
@@ -98,7 +99,7 @@ dialog{border-radius:3px}
 <div class="bars"><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1></div><span id="clock"></span></div>
 <nav><div id="menu"></div></nav></div>
 <div class="wrap">
-<main><img class="printlogo" src="logo.png" alt=""><div class="head"><h1 id="title"></h1><label>কোন দিনের জন্য <input type="date" id="date"> <span id="bndate"></span></label></div><p id="msg" role="status"></p><div id="view"></div></main></div>
+<main><img class="printlogo" src="logo.png" alt=""><div class="head"><h1 id="title"></h1><label>কোন দিনের জন্য <input autocomplete="off" type="date" id="date"> <span id="bndate"></span></label></div><p id="msg" role="status"></p><div id="view"></div></main></div>
 <script src="products.js"></script>
 <script>
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
@@ -167,7 +168,7 @@ function toast(text,ok){
 }
 function ask(warn='বদলাতে বা মুছতে পাসওয়ার্ড দিন'){
   const d=document.createElement('dialog');
-  d.innerHTML=`<form method="dialog"><p>${IC.lock} ${warn}</p><input type="password" inputmode="numeric" autofocus> <button class="btn main" value="ok">ঠিক আছে</button> <button class="btn" value="">বাতিল</button></form>`;
+  d.innerHTML=`<form method="dialog"><p>${IC.lock} ${warn}</p><input autocomplete="off" type="text" class="secret" spellcheck="false" inputmode="numeric" autofocus> <button class="btn main" value="ok">ঠিক আছে</button> <button class="btn" value="">বাতিল</button></form>`;
   document.body.append(d);d.showModal();
   return new Promise(res=>d.onclose=()=>{res(d.returnValue?d.querySelector('input').value:null);d.remove()});
 }
@@ -186,8 +187,8 @@ function show(){
       table(['শোরুম','পণ্য সংখ্যা','টাকা'],B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1);return `<tr><td>${n}<td>${r.length?bn(r.length)+' টি':'অর্ডার আসেনি'}<td>৳${bn(money(r))}`}).concat(`<tr><th colspan="2">মোট<th>৳${bn(money(t))}`))+
       `<div class="bar" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-reset="1" style="color:#c4242b">${IC.trash} পুরো সফটওয়্যার রিসেট</button></div>`;
   }
-  if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
-    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
+  if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
+    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
   if(page==='list'){
     h=`<div class="receipt"><img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
 <div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p>অর্ডারের তারিখ: ${dmy($('date').value)}</p>
@@ -198,9 +199,9 @@ function show(){
   if(page==='memo'){
     const rows=memoRows();
     h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><button class="btn main" onclick="print()">${IC.print} রসিদ প্রিন্ট</button>${ordered().length>rows.length?'<button class="btn" data-undo="1">${IC.undo} বাদ দেওয়া পণ্য ফেরত আনুন</button>':''}</div>`+
-    table(['সংখ্যা','বিবরণ','পরিমাণ','দর','টাকা',''],rows.map((r,i)=>`<tr><td>${no(i)}<td>${esc(r.n)}<td><input type="number" min="0" step="any" data-mq="${i}" value="${r.q}"><td>${r.r!==''?bn(r.r):'—'}<td id="amt${i}"><td><button class="btn" data-mx="${i}">${IC.x} বাদ দিন</button>`).concat('<tr><th colspan="4">মোট<th id="mtotal"><th>'))+'<div class="receipt memo" id="memo"></div>';
+    table(['সংখ্যা','বিবরণ','পরিমাণ','দর','টাকা',''],rows.map((r,i)=>`<tr><td>${no(i)}<td>${esc(r.n)}<td><input autocomplete="off" type="number" min="0" step="any" data-mq="${i}" value="${r.q}"><td>${r.r!==''?bn(r.r):'—'}<td id="amt${i}"><td><button class="btn" data-mx="${i}">${IC.x} বাদ দিন</button>`).concat('<tr><th colspan="4">মোট<th id="mtotal"><th>'))+'<div class="receipt memo" id="memo"></div>';
   }
-  if(page==='prods')h=`<div class="bar"><input id="code" type="number" placeholder="কোড"><input id="bn" placeholder="বাংলা নাম"><input id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
+  if(page==='prods')h=`<div class="bar"><input autocomplete="off" id="code" type="number" placeholder="কোড"><input autocomplete="off" id="bn" placeholder="বাংলা নাম"><input autocomplete="off" id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input autocomplete="off" id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
     table(['পণ্য','দাম / একক',''],grouped(P,p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`,3));
   $('view').innerHTML=h;
   if(page==='memo')fill();
