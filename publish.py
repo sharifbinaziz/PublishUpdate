@@ -4,7 +4,8 @@ keyfile = os.environ.get('BBF_KEY') or r'D:\BagdadKey\signing-key.json'
 if not os.path.exists(keyfile): raise SystemExit('Signing key not found: ' + keyfile)
 key = json.load(open(keyfile))
 compile(open('server.py', encoding='utf-8').read(), 'server.py', 'exec')  # stop if the code is broken
-v = int(open('VERSION').read()) + 1
+old = json.load(open('update/version.json'))['version'] if os.path.exists('update/version.json') else 0
+v = max(int(open('VERSION').read()), old) + 1
 with zipfile.ZipFile('update/update.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     z.write('server.py')
     for f in glob.glob('public/**/*', recursive=True): z.write(f)

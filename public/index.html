@@ -78,6 +78,7 @@ input,select{background:#f6fbf7;border-color:#a9bfae}input:focus,select:focus{ba
 .btn:hover,nav button:hover,.grid .card:hover{transform:none;box-shadow:none;filter:brightness(.96)}
 nav button.on:hover{box-shadow:inset 0 -4px #fbbc12}
 .card.scroll{padding:0}
+tr.cat th{background:#087f3e;font-size:17px;text-align:left}
 th{background:#1d4630;color:#fff;border:1px solid #3c6a4f;padding:6px 8px}
 td{border:1px solid #d5e6d9;padding:6px 8px;background:#eef8f1}tr:nth-child(even) td{background:#fff}tr:hover td{background:#fff3cd}
 dialog{border-radius:3px}
@@ -102,7 +103,7 @@ async function load(){
     const r=await fetch('/api/data?date='+$('date').value);if(!r.ok)throw 0;data=await r.json();
     const m=new Map(PRODUCTS.map(p=>[p.code,p]));
     data.products.forEach(p=>p.deleted?m.delete(p.code):m.set(p.code,p));
-    P=[...m.values()].map(p=>({...p,price:p.price??PRICES[p.code]})).sort((a,b)=>a.code-b.code);pick();show();
+    P=[...m.values()].map(p=>({...p,price:p.price??PRICES[p.code],cat:p.cat??catOf(p.code)})).sort((a,b)=>a.cat-b.cat||pos(a)-pos(b)||a.code-b.code);pick();show();
   }catch{$('msg').textContent='চালু করা যায়নি। “Start Bagdad Factory.bat” ফাইল দিয়ে সফটওয়্যারটি খুলুন।'}
 }
 const today=()=>data.orders.filter(o=>o.date===$('date').value);
@@ -110,6 +111,9 @@ const pick=()=>{items={};today().filter(o=>o.branch===branch).forEach(o=>items[o
 const name=c=>{const p=P.find(p=>p.code===c);return p?`${bn(c)} · ${esc(p.bn||p.en)}`:bn(c)};
 const unit=c=>U[P.find(p=>p.code===c)?.unit]||'';
 const price=c=>{const p=P.find(p=>p.code===c);return p?.price!=null?`৳${bn(p.price)} / ${U[p.unit]}`:'—'};
+const catOf=c=>{const i=CATS.findIndex(x=>x[1].includes(c));return i<0?CATS.length-1:i};
+const pos=p=>{const i=CATS[p.cat][1].indexOf(p.code);return i<0?999:i};
+const grouped=(list,row,cols)=>list.map((p,i)=>(p.cat!==list[i-1]?.cat?`<tr class="cat"><th colspan="${cols}">${CATS[p.cat][0]}</th></tr>`:'')+row(p));
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
 async function send(path,body){
   const go=pass=>fetch('/api/'+path,{method:'POST',headers:pass?{'x-pass':encodeURIComponent(pass)}:{},body:JSON.stringify(body)});
@@ -143,18 +147,18 @@ function show(){
 <div class="card"><h3>সবচেয়ে বেশি অর্ডার</h3>${bars(top.map(([c,v])=>[`${name(+c)} (${price(+c)})`,v]),top[0]?.[1])}</div></div>`;
   }
   if(page==='order')h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
-    table(['পণ্য','দাম / একক','পরিমাণ'],P.map(p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input type="number" min="0" step="any" data-c="${p.code}" value="${items[p.code]||''}">`));
+    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input type="number" min="0" step="any" data-c="${p.code}" value="${items[p.code]||''}">`,3));
   if(page==='list'){
     h=`<div class="receipt"><img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
 <div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p>অর্ডারের তারিখ: ${dmy($('date').value)}</p>
 <table><tr><th>পণ্য<th>পরিমাণ</tr>${P.filter(p=>total[p.code]).map(p=>`<tr><td>${esc(p.bn||p.en)}<td>${bn(total[p.code])} ${unit(p.code)}`).join('')}</table>
 <div class="line total" style="border:0"><span>মোট পণ্য</span><span>${bn(Object.keys(total).length)} টি</span></div><p class="end">ধন্যবাদ!</p></div><div class="bar"><button class="btn main" onclick="print()">`+'🖨️ কারখানার জন্য প্রিন্ট</button></div>'+
-    table(['পণ্য','দাম / একক',...B,'মোট'],P.filter(p=>total[p.code]).map(p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])}</strong>`));
+    table(['পণ্য','দাম / একক',...B,'মোট'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])}</strong>`,B.length+3));
   }
   if(page==='orders')h=table(['শাখা','পণ্য সংখ্যা','শেষ সেভ',''],[...got].sort().map(n=>{const r=t.filter(o=>o.branch===n);
     return `<tr><td>${B[n-1]}<td>${bn(r.length)}<td>${new Date(r[0].updated).toLocaleString('bn-BD')}<td><button class="btn" data-edit="${n}">বদলান</button> <button class="btn" data-del="${n}">মুছুন</button>`}));
-  if(page==='prods')h=`<div class="bar"><input id="code" type="number" placeholder="কোড"><input id="bn" placeholder="বাংলা নাম"><input id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
-    table(['পণ্য','দাম / একক',''],P.map(p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`));
+  if(page==='prods')h=`<div class="bar"><input id="code" type="number" placeholder="কোড"><input id="bn" placeholder="বাংলা নাম"><input id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
+    table(['পণ্য','দাম / একক',''],grouped(P,p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`,3));
   $('view').innerHTML=h;
 }
 document.onclick=e=>{
@@ -163,13 +167,14 @@ document.onclick=e=>{
   if(b.id==='save')send('order',{date,branch,items});
   if(d.edit){branch=+d.edit;pick();page='order';show()}
   if(d.del)send('order',{date,branch:+d.del,items:{}});
-  if(d.pe){const p=P.find(p=>p.code==d.pe);for(const k of['code','bn','en','unit','price'])$(k).value=p[k]??'';scrollTo(0,0)}
+  if(d.pe){const p=P.find(p=>p.code==d.pe);for(const k of['code','bn','en','unit','price','cat'])$(k).value=p[k]??'';scrollTo(0,0)}
   if(d.pd)send('product',{...P.find(p=>p.code==d.pd),deleted:1});
-  if(b.id==='addp')send('product',{code:+$('code').value,bn:$('bn').value,en:$('en').value,unit:$('unit').value,price:$('price').value});
+  if(b.id==='addp')send('product',{code:+$('code').value,bn:$('bn').value,en:$('en').value,unit:$('unit').value,price:$('price').value,cat:+$('cat').value});
 };
 document.oninput=e=>{
   if(e.target.dataset.c)items[e.target.dataset.c]=+e.target.value;
   if(e.target.id==='find')document.querySelectorAll('.row').forEach(r=>r.hidden=!r.dataset.s.includes(e.target.value.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))));
+  if(e.target.id==='find')document.querySelectorAll('.cat').forEach(c=>{let r=c.nextElementSibling;while(r&&!r.classList.contains('cat')&&r.hidden)r=r.nextElementSibling;c.hidden=!r||r.classList.contains('cat')});
 };
 document.onchange=e=>{if(e.target.id==='br'){branch=+e.target.value;pick();show()}if(e.target.id==='date')load()};
 const tick=()=>$('clock').textContent=new Date().toLocaleString('en-US');tick();setInterval(tick,1000);
