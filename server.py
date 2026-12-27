@@ -119,6 +119,18 @@ if 'price' not in [r['name'] for r in c.execute('PRAGMA table_info(products)')]:
     c.execute('ALTER TABLE products ADD COLUMN price REAL')
 if 'cat' not in [r['name'] for r in c.execute('PRAGMA table_info(products)')]:
     c.execute('ALTER TABLE products ADD COLUMN cat INTEGER')
+# Every showroom order is its own receipt, numbered 1, 2, 3... for each order date.
+# The orders table stays as the day's total per showroom, which the other pages read.
+c.executescript('''CREATE TABLE IF NOT EXISTS slips(date TEXT, no INTEGER, branch INTEGER, code INTEGER, qty REAL, updated TEXT, PRIMARY KEY(date,no,code));
+CREATE TABLE IF NOT EXISTS slipno(date TEXT PRIMARY KEY, last INTEGER);''')
+def next_no(c, date):
+    r = c.execute('SELECT last FROM slipno WHERE date=?', (date,)).fetchone()
+    return (r[0] if r else 0) + 1
+with c:  # orders saved before receipt numbers existed get one each
+    for date, branch in [tuple(r) for r in c.execute('SELECT date,branch FROM orders WHERE NOT EXISTS(SELECT 1 FROM slips s WHERE s.date=orders.date AND s.branch=orders.branch) GROUP BY date,branch ORDER BY date,MIN(updated)')]:
+        no = next_no(c, date)
+        c.execute('INSERT INTO slips SELECT date,?,branch,code,qty,updated FROM orders WHERE date=? AND branch=?', (no, date, branch))
+        c.execute('INSERT OR REPLACE INTO slipno VALUES(?,?)', (date, no))
 c.close(); latest()
 
 class App(SimpleHTTPRequestHandler):
@@ -136,7 +148,8 @@ class App(SimpleHTTPRequestHandler):
         d = parse_qs(u.query).get('date', [''])[0]
         c = connect()
         rows = lambda q, a=(): [dict(r) for r in c.execute(q, a)]
-        out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products')}
+        out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products'),
+               'slips': rows('SELECT * FROM slips WHERE date=?', (d,)), 'next': next_no(c, d)}
         c.close(); self.reply(out)
     def do_POST(self):
         origin = self.headers.get('Origin')
@@ -144,6 +157,7 @@ class App(SimpleHTTPRequestHandler):
         allowed = bool(cfg['PASSWORD']) and unquote(self.headers.get('x-pass', '')) == cfg['PASSWORD']
         if self.path == '/api/quit' and self.client_address[0] == '127.0.0.1':  # restart after an update
             self.reply({}); return threading.Thread(target=self.server.shutdown).start()
+        saved = 0
         try:
             b = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             with lock:
@@ -158,23 +172,34 @@ class App(SimpleHTTPRequestHandler):
                         date, branch = b['date'], int(b['branch'])
                         if not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not 1 <= branch <= 6: raise ValueError
                         rows = [(date, branch, int(k), float(v), datetime.datetime.now().astimezone().isoformat()) for k, v in b['items'].items() if 0 < float(v) < 100000]
-                        if c.execute('SELECT 1 FROM orders WHERE date=? AND branch=?', (date, branch)).fetchone() and not allowed:
-                            return self.reply({}, 401)
+                        no = int(b.get('no') or 0)  # 0 means a new receipt
+                        if no:
+                            if not c.execute('SELECT 1 FROM slips WHERE date=? AND no=? AND branch=?', (date, no, branch)).fetchone(): raise ValueError
+                            if not allowed: return self.reply({}, 401)
+                        elif not rows: raise ValueError
                         daily()
                         with c:
+                            if no: c.execute('DELETE FROM slips WHERE date=? AND no=?', (date, no))
+                            else:
+                                no = next_no(c, date)
+                                c.execute('INSERT OR REPLACE INTO slipno VALUES(?,?)', (date, no))
+                            c.executemany('INSERT INTO slips VALUES(?,?,?,?,?,?)', [(d, no, br, k, v, t) for d, br, k, v, t in rows])
                             c.execute('DELETE FROM orders WHERE date=? AND branch=?', (date, branch))
-                            c.executemany('INSERT INTO orders VALUES(?,?,?,?,?)', rows)
+                            c.execute('INSERT INTO orders SELECT date,branch,code,ROUND(SUM(qty),3),MAX(updated) FROM slips WHERE date=? AND branch=? GROUP BY date,branch,code', (date, branch))
+                        saved = no
                     elif self.path == '/api/reset':
                         if not allowed: return self.reply({}, 401)
                         copy_to(os.path.join(BACK, f'before-reset-{datetime.datetime.now():%Y%m%d-%H%M%S}.db'))
                         with c:
                             c.execute('DELETE FROM orders')
+                            c.execute('DELETE FROM slips')
+                            c.execute('DELETE FROM slipno')
                             c.execute('DELETE FROM products')
                     else: return self.reply({}, 404)
                 finally: c.close()
                 latest()
         except (ValueError, KeyError, TypeError): return self.reply({}, 400)
-        self.reply({'ok': True})
+        self.reply({'ok': True, 'no': saved})
 
 PORT = int(os.environ.get('BBF_PORT', 8765))
 host = '0.0.0.0' if cfg['NETWORK'].lower() == 'yes' else '127.0.0.1'
