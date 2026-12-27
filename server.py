@@ -3,7 +3,14 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
-if sys.stdout is None: sys.stdout = sys.stderr = open(os.devnull, 'w')  # runs without a black window
+if sys.stdout is None:  # runs without a black window, so messages go to a log file
+    try:
+        d = os.environ.get('BBF_DATA') or os.path.join(os.path.expanduser('~'), 'BagdadFactoryData')
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, 'log.txt')
+        mode = 'w' if os.path.exists(p) and os.path.getsize(p) > 200000 else 'a'
+        sys.stdout = sys.stderr = open(p, mode, encoding='utf-8', errors='replace', buffering=1)
+    except OSError: sys.stdout = sys.stderr = open(os.devnull, 'w')
 def taskbar_icon():
     # Windows shows Edge's logo for app windows, so give our window its own identity and icon
     try:
@@ -475,9 +482,22 @@ def focus():  # opened twice: bring the first window forward
     import ctypes
     u = ctypes.WinDLL('user32'); u.FindWindowW.restype = ctypes.c_void_p
     u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]; u.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+    u.IsWindowVisible.argtypes = [ctypes.c_void_p]
     h = u.FindWindowW(None, TITLE)
-    if h: u.ShowWindow(h, 9); u.SetForegroundWindow(h)
-    return bool(h)
+    if not h or not u.IsWindowVisible(h): return False  # a stuck, unseen window does not count
+    u.ShowWindow(h, 9); u.SetForegroundWindow(h)
+    return True
+
+def watch():  # if our own window never appears, open the software in Edge instead
+    import ctypes
+    u = ctypes.WinDLL('user32'); u.FindWindowW.restype = ctypes.c_void_p
+    u.IsWindowVisible.argtypes = [ctypes.c_void_p]
+    for _ in range(25):
+        time.sleep(1)
+        h = u.FindWindowW(None, TITLE)
+        if h and u.IsWindowVisible(h): return
+    print('Own window did not appear, opening in Edge')
+    show(URL)
 
 try: server = ThreadingHTTPServer((host, PORT), App)
 except OSError:
@@ -490,6 +510,7 @@ if webview:
         server.serve_forever()
         for w in list(webview.windows): w.destroy()  # asked to quit for an update
     t = threading.Thread(target=serve, daemon=True); t.start()
+    threading.Thread(target=watch, daemon=True).start()
     try: window(); server.shutdown()
     except Exception as e:
         print('Own window failed:', e); show(URL); t.join()
