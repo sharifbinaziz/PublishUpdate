@@ -16,7 +16,7 @@ def taskbar_icon():
             import shutil
             shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public', 'favicon.ico'), ico)
         except OSError as e: print('Icon update:', e)
-        title = 'বাগদাদ ব্রেড ফ্যাক্টরি'
+        title = 'Bagdad Bread Factory'
         ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
         u.EnumWindows.argtypes = [ENUM, W.LPARAM]
         u.GetWindowTextW.argtypes = [W.HWND, W.LPWSTR, C.c_int]
