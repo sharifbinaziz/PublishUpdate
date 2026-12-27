@@ -245,8 +245,7 @@ def window():
     threading.Thread(target=taskbar_icon).start()
     # the opening screen floats on the desktop while the main window loads out of sight
     splash = webview.create_window('BBF Starting', f'{URL}/splash.html?n={next_photo()}', width=750, height=500,
-                                   frameless=True, easy_drag=False, resizable=False, on_top=True)
-    splash.events.shown += lambda: rounded(splash)
+                                   frameless=True, easy_drag=False, resizable=False, on_top=True, hidden=True)
     # no Windows title bar: the menu bar inside the page is the only header
     win = webview.create_window(TITLE, URL, width=1366, height=768, text_select=True, frameless=True, easy_drag=False, hidden=True)
     big = [False]
@@ -285,16 +284,50 @@ def window():
             print('Direct print:', e)
             return False
     win.expose(win_min, win_max, win_close, win_print)
+    def on_ui(w, job):  # window changes must run on the window's own thread
+        try:
+            from System import Func, Type
+            w.native.Invoke(Func[Type](job))
+        except Exception as e: print('Window:', e)
+    def centre():  # exact size, middle of the screen, set while still hidden
+        import ctypes
+        from System.Drawing import Point, Size
+        from System.Windows.Forms import Screen
+        f = splash.native
+        try: k = ctypes.windll.user32.GetDpiForWindow(ctypes.c_void_p(f.Handle.ToInt64())) / 96 or 1
+        except Exception: k = 1
+        f.ClientSize = Size(int(750 * k), int(500 * k))
+        a = Screen.PrimaryScreen.WorkingArea
+        f.Location = Point(a.X + (a.Width - f.Width) // 2, a.Y + (a.Height - f.Height) // 2)
+        rounded(splash)
+    def maximise():  # done while hidden, so the software appears already full screen
+        from System.Drawing import Rectangle
+        from System.Windows.Forms import Screen, FormWindowState
+        f = win.native
+        s = Screen.PrimaryScreen; a, m = s.WorkingArea, s.Bounds
+        f.MaximizedBounds = Rectangle(a.X - m.X, a.Y - m.Y, a.Width, a.Height)
+        f.WindowState = FormWindowState.Maximized
+        big[0] = True
+    def fade():  # the opening screen melts away over the finished software
+        for i in range(9, -1, -1):
+            def step(i=i): splash.native.Opacity = i / 10
+            on_ui(splash, step)
+            time.sleep(0.03)
     def open_main():
         try:
-            time.sleep(3.5)
+            splash.events.loaded.wait(10)
+            on_ui(splash, centre)
+            splash.show()
+            splash.evaluate_js('go()')
+            time.sleep(4.6)  # the green line takes 4.5 seconds
             win.events.loaded.wait(15)
+            on_ui(win, maximise)
         finally:  # whatever happens, the main window must appear
-            try: splash.hide()  # the opening screen goes away first, then the software opens
-            finally:
-                win.show()
-                if not big[0]: toggle()
-                splash.destroy()
+            try:
+                win.show()  # opens behind the opening screen, which stays on top
+                time.sleep(0.6)  # time to draw, so no white or half-built page shows
+                fade()
+            finally: splash.destroy()
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
