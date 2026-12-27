@@ -177,6 +177,9 @@ const price=c=>{const p=P.find(p=>p.code===c);return p?.price!=null?`৳${bn(p.p
 const catOf=c=>{const i=CATS.findIndex(x=>x[1].includes(c));return i<0?CATS.length-1:i};
 const pos=p=>{const i=CATS[p.cat][1].indexOf(p.code);return i<0?999:i};
 const grouped=(list,row,cols)=>list.map((p,i)=>(p.cat!==list[i-1]?.cat?`<tr class="cat"><th colspan="${cols}">${CATS[p.cat][0]}</th></tr>`:'')+row(p));
+// new order page: no categories; first the printed order form's items in its order, then the rest
+const FORM=[144,153,149,175,176,179,177,170,171,656,'মিনি জেলি বন',173,880,162,155,168,163,161,160,159,158,167,156,157,180,174,172];
+const formPos=p=>{const i=FORM.indexOf(/^মিনি জেল[িী] বন$/.test((p.bn||'').trim())?'মিনি জেলি বন':p.code);return i<0?FORM.length:i};
 // showroom memo: only products in this showroom's saved order; removing affects the receipt only
 const typed={},removed=new Set(),no=i=>bn(i+1).padStart(2,'০');
 const key=r=>$('date').value+'|'+branch+'|'+memoNo+'|'+r.c;
@@ -309,7 +312,7 @@ function show(){
   }
   if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">${cur?`রিসিপ্ট নং ${bn(num(cur))} আপডেট করুন`:'অর্ডার সেভ করুন'}</button></div>`+
     `<div class="card slipbar${cur?' old':''}"><b>${cur?`পুরোনো রিসিপ্ট নং ${bn(num(cur))} বদলাচ্ছেন`:`নতুন অর্ডার — রিসিপ্ট নং ${bn(nextNum())}`}</b><div class="bar"><span>${B[branch-1]}-এর এই দিনের রিসিপ্ট:</span>${slipNos().map(n=>`<button class="btn${n===cur?' main':''}" data-slip="${n}">রিসিপ্ট নং ${bn(num(n))}</button>`).join('')||'<span>এখনো নেই</span>'}<button class="btn${cur?'':' main'}" data-slip="0">+ নতুন অর্ডার</button></div><small>${cur?'পরিমাণ বদলে “আপডেট” চাপুন। বাদ দিতে পরিমাণে ০ দিন।':'একই শোরুম থেকে আবার অর্ডার এলে নতুন রিসিপ্ট হিসেবে সেভ হবে। পুরোনোটা বদলাতে তার বোতাম চাপুন।'}</small></div>`+
-    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+' '+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
+    table(['পণ্য','দাম / একক','পরিমাণ'],[...P].sort((a,b)=>formPos(a)-formPos(b)).map(p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+' '+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`))+'</div><aside id="side"></aside></div>';
   if(page==='list'){
     // factory slip: showroom, then receipt, like the showroom page. listBr: 0 = all showrooms, -1 = latest.
     // listNo: 0 = all receipts together, -1 = latest
