@@ -143,6 +143,95 @@ with c:  # receipts saved before this get their showroom number now
 c.execute('CREATE TABLE IF NOT EXISTS dayprod(date TEXT, code INTEGER, bn TEXT, en TEXT, unit TEXT, price REAL, cat INTEGER, PRIMARY KEY(date,code))')
 c.close(); latest()
 
+# ---- Google Drive sync: this computer's database is copied to the signed-in Google account ----
+import base64, hashlib, secrets, socket
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from urllib.error import HTTPError
+GFILE = os.path.join(DATA, 'google.json')  # sign-in is remembered here, on this computer only
+gwake, glock, gpending, gnote = threading.Event(), threading.Lock(), {}, {'error': ''}
+GNAME = f'BBF-factory-{socket.gethostname()}.db'  # one file per computer, so none overwrites another
+
+def gload():
+    try:
+        with open(GFILE) as f: return json.load(f)
+    except (OSError, ValueError): return {}
+def gsave(s):
+    with open(GFILE + '.tmp', 'w') as f: json.dump(s, f)
+    os.replace(GFILE + '.tmp', GFILE)
+def gtoken(**extra):
+    data = {'client_id': cfg.get('GOOGLE_ID', ''), 'client_secret': cfg.get('GOOGLE_SECRET', ''), **extra}
+    with urlopen(Request('https://oauth2.googleapis.com/token', urlencode(data).encode()), timeout=30) as r: return json.load(r)
+def gapi(token, url, data=None, method=None, kind='application/json'):
+    head = {'Authorization': 'Bearer ' + token}
+    if data is not None: head['Content-Type'] = kind
+    with urlopen(Request('https://www.googleapis.com/' + url, data, head, method=method), timeout=60) as r: return r.read()
+def gfiles(token, q):
+    p = urlencode({'q': q + ' and trashed=false', 'orderBy': 'modifiedTime desc', 'fields': 'files(id,name,size,modifiedTime)'})
+    return json.loads(gapi(token, 'drive/v3/files?' + p))['files']
+def has_data(path):
+    c = sqlite3.connect(path)
+    try: return bool(c.execute('SELECT EXISTS(SELECT 1 FROM orders) OR EXISTS(SELECT 1 FROM products)').fetchone()[0])
+    finally: c.close()
+
+def gsync():
+    with glock:
+        s = gload()
+        if not s.get('refresh'): return
+        try:
+            with lock:
+                if not has_data(LATEST): return  # an empty new computer uploads nothing
+                with open(LATEST, 'rb') as f: body = f.read()
+            digest = hashlib.sha256(body).hexdigest()
+            if digest != s.get('digest'):
+                token = gtoken(refresh_token=s['refresh'], grant_type='refresh_token')['access_token']
+                found = gfiles(token, f"name='{GNAME}'")
+                fid = found[0]['id'] if found else json.loads(gapi(token, 'drive/v3/files', json.dumps({'name': GNAME}).encode()))['id']
+                gapi(token, f'upload/drive/v3/files/{fid}?uploadType=media', body, 'PATCH', 'application/octet-stream')
+                s.update(digest=digest, synced=f'{datetime.datetime.now():%d/%m/%Y %I:%M %p}'); gsave(s)
+            gnote['error'] = ''
+        except HTTPError as e:
+            gnote['error'] = 'Google refused the request. Sign out and sign in again.' if e.code in (400, 401, 403) else f'Google error {e.code}. Will try again.'
+        except (OSError, ValueError, KeyError, sqlite3.Error): gnote['error'] = 'Waiting for internet. Will try again.'
+
+def gloop():
+    while True:
+        gsync(); gwake.wait(60); gwake.clear()
+
+def glogin(port):
+    state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(64)
+    redirect = f'http://127.0.0.1:{port}/google/callback'
+    gpending.clear(); gpending.update(state=state, verifier=verifier, redirect=redirect)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+    webbrowser.open('https://accounts.google.com/o/oauth2/v2/auth?' + urlencode({'client_id': cfg['GOOGLE_ID'], 'redirect_uri': redirect,
+        'response_type': 'code', 'scope': 'https://www.googleapis.com/auth/drive.file', 'access_type': 'offline', 'prompt': 'consent',
+        'state': state, 'code_challenge': challenge, 'code_challenge_method': 'S256'}))
+
+def gcallback(query):
+    q = parse_qs(query); one = lambda k: q.get(k, [''])[0]
+    if not gpending or one('state') != gpending['state'] or not one('code'): return 'Sign-in was not completed. Try again from the software.'
+    try:
+        t = gtoken(code=one('code'), code_verifier=gpending['verifier'], redirect_uri=gpending['redirect'], grant_type='authorization_code')
+        gsave({'refresh': t['refresh_token']}); gpending.clear(); gwake.set()
+        return 'Signed in. You can close this page and go back to the software.'
+    except (OSError, ValueError, KeyError): return 'Sign-in failed. Check GOOGLE_ID and GOOGLE_SECRET in config.txt.'
+
+def grestore():
+    s = gload()
+    token = gtoken(refresh_token=s['refresh'], grant_type='refresh_token')['access_token']
+    found = [f for f in gfiles(token, "name contains 'BBF-factory-'") if int(f.get('size', 0))]
+    if not found: return 'No copy was found in Google Drive.'
+    temp = os.path.join(BACK, 'from-google.db')
+    with open(temp, 'wb') as f: f.write(gapi(token, f"drive/v3/files/{found[0]['id']}?alt=media"))
+    if not healthy(temp) or not has_data(temp): return 'The Google copy is damaged or empty. Nothing was changed.'
+    with lock:
+        copy_to(os.path.join(BACK, f'before-restore-{datetime.datetime.now():%Y%m%d-%H%M%S}.db'))
+        src, out = sqlite3.connect(temp), sqlite3.connect(DB)
+        try: src.backup(out)
+        finally: out.close(); src.close()
+        latest()
+    return f"Restored {found[0]['name']}. Close the software and open it again."
+
 class App(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=os.path.join(HERE, 'public'), **k)
     def log_message(self, *a): pass
@@ -152,8 +241,18 @@ class App(SimpleHTTPRequestHandler):
         body = json.dumps(data).encode()
         self.send_response(status); self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+    def here(self):  # Google settings work only on the main computer itself
+        return self.client_address[0] == '127.0.0.1' and self.headers.get('Host', '').split(':')[0] in ('127.0.0.1', 'localhost')
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == '/google/callback' and self.here():
+            body = gcallback(u.query).encode()
+            self.send_response(200); self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); return self.wfile.write(body)
+        if u.path == '/api/google':
+            if not self.here(): return self.reply({}, 403)
+            s = gload()
+            return self.reply({'setup': bool(cfg.get('GOOGLE_ID') and cfg.get('GOOGLE_SECRET')), 'signed': bool(s.get('refresh')), 'synced': s.get('synced', ''), 'error': gnote['error']})
         if u.path != '/api/data': return super().do_GET()
         d = parse_qs(u.query).get('date', [''])[0]
         c = connect()
@@ -169,6 +268,22 @@ class App(SimpleHTTPRequestHandler):
         allowed = bool(cfg['PASSWORD']) and unquote(self.headers.get('x-pass', '')) == cfg['PASSWORD']
         if self.path == '/api/quit' and self.client_address[0] == '127.0.0.1':  # restart after an update
             self.reply({}); return threading.Thread(target=self.server.shutdown).start()
+        if self.path.startswith('/api/google/'):
+            if not self.here(): return self.reply({}, 403)
+            action = self.path.rsplit('/', 1)[1]
+            if action == 'login' and cfg.get('GOOGLE_ID'): glogin(self.server.server_port)
+            elif action == 'sync': gsync()
+            elif action in ('logout', 'restore'):
+                if not allowed: return self.reply({}, 401)
+                if action == 'logout':
+                    with glock:
+                        if os.path.exists(GFILE): os.remove(GFILE)
+                else:
+                    try:
+                        with glock: return self.reply({'message': grestore()})
+                    except (OSError, ValueError, KeyError, sqlite3.Error): return self.reply({'message': 'Restore failed. Check the internet and sign in.'})
+            else: return self.reply({}, 404)
+            return self.reply({})
         saved = bno = 0
         try:
             b = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
@@ -357,6 +472,7 @@ try: server = ThreadingHTTPServer((host, PORT), App)
 except OSError:
     if not (webview and focus()): show(URL)
     raise SystemExit('Already running.')
+threading.Thread(target=gloop, daemon=True).start()
 print(f'Running at {URL}  (keep this window open)\nData: {DATA}')
 if webview:
     def serve():
