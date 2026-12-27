@@ -71,6 +71,7 @@ html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block
 </style>
 <style>
 @media screen{
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 body{background:#d6e8db;color:#10291c;min-height:100vh;display:flex;flex-direction:column}
 .bars{position:sticky;top:0;z-index:5}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 14px;min-height:54px;border-radius:0;background:linear-gradient(#1b4a33,#10291c)}
@@ -120,6 +121,7 @@ dialog{border-radius:3px}
 <main><img class="printlogo" src="logo.png" alt=""><div class="head"><h1 id="title"></h1><label>কোন দিনের জন্য <input autocomplete="off" type="date" id="date"> <span id="bndate"></span></label></div><p id="msg" role="status"></p><div id="view"></div></main></div>
 <script src="products.js"></script>
 <script>
+document.fonts.load('15px Kalpurush'); // load the receipt font before the first print
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
