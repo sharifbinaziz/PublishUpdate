@@ -131,6 +131,14 @@ with c:  # orders saved before receipt numbers existed get one each
         no = next_no(c, date)
         c.execute('INSERT INTO slips SELECT date,?,branch,code,qty,updated FROM orders WHERE date=? AND branch=?', (no, date, branch))
         c.execute('INSERT OR REPLACE INTO slipno VALUES(?,?)', (date, no))
+# The number printed on a receipt counts each showroom separately: 1, 2, 3... per date.
+# "no" stays the internal id. Rows here are kept, so a number is never reused or changed.
+c.execute('CREATE TABLE IF NOT EXISTS slipbn(date TEXT, no INTEGER, branch INTEGER, bno INTEGER, PRIMARY KEY(date,no))')
+def next_bno(c, date, branch):
+    return c.execute('SELECT IFNULL(MAX(bno),0)+1 FROM slipbn WHERE date=? AND branch=?', (date, branch)).fetchone()[0]
+with c:  # receipts saved before this get their showroom number now
+    for date, no, branch in [tuple(r) for r in c.execute('SELECT DISTINCT date,no,branch FROM slips s WHERE NOT EXISTS(SELECT 1 FROM slipbn b WHERE b.date=s.date AND b.no=s.no) ORDER BY date,no')]:
+        c.execute('INSERT INTO slipbn VALUES(?,?,?,?)', (date, no, branch, next_bno(c, date, branch)))
 c.close(); latest()
 
 class App(SimpleHTTPRequestHandler):
@@ -149,7 +157,8 @@ class App(SimpleHTTPRequestHandler):
         c = connect()
         rows = lambda q, a=(): [dict(r) for r in c.execute(q, a)]
         out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products'),
-               'slips': rows('SELECT * FROM slips WHERE date=?', (d,)), 'next': next_no(c, d)}
+               'slips': rows('SELECT s.*,b.bno FROM slips s LEFT JOIN slipbn b ON b.date=s.date AND b.no=s.no WHERE s.date=?', (d,)),
+               'next': {b: next_bno(c, d, b) for b in range(1, 7)}}
         c.close(); self.reply(out)
     def do_POST(self):
         origin = self.headers.get('Origin')
@@ -157,7 +166,7 @@ class App(SimpleHTTPRequestHandler):
         allowed = bool(cfg['PASSWORD']) and unquote(self.headers.get('x-pass', '')) == cfg['PASSWORD']
         if self.path == '/api/quit' and self.client_address[0] == '127.0.0.1':  # restart after an update
             self.reply({}); return threading.Thread(target=self.server.shutdown).start()
-        saved = 0
+        saved = bno = 0
         try:
             b = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             with lock:
@@ -183,6 +192,8 @@ class App(SimpleHTTPRequestHandler):
                             else:
                                 no = next_no(c, date)
                                 c.execute('INSERT OR REPLACE INTO slipno VALUES(?,?)', (date, no))
+                                c.execute('INSERT OR REPLACE INTO slipbn VALUES(?,?,?,?)', (date, no, branch, next_bno(c, date, branch)))
+                            bno = c.execute('SELECT bno FROM slipbn WHERE date=? AND no=?', (date, no)).fetchone()[0]
                             c.executemany('INSERT INTO slips VALUES(?,?,?,?,?,?)', [(d, no, br, k, v, t) for d, br, k, v, t in rows])
                             c.execute('DELETE FROM orders WHERE date=? AND branch=?', (date, branch))
                             c.execute('INSERT INTO orders SELECT date,branch,code,ROUND(SUM(qty),3),MAX(updated) FROM slips WHERE date=? AND branch=? GROUP BY date,branch,code', (date, branch))
@@ -194,12 +205,13 @@ class App(SimpleHTTPRequestHandler):
                             c.execute('DELETE FROM orders')
                             c.execute('DELETE FROM slips')
                             c.execute('DELETE FROM slipno')
+                            c.execute('DELETE FROM slipbn')
                             c.execute('DELETE FROM products')
                     else: return self.reply({}, 404)
                 finally: c.close()
                 latest()
         except (ValueError, KeyError, TypeError): return self.reply({}, 400)
-        self.reply({'ok': True, 'no': saved})
+        self.reply({'ok': True, 'no': saved, 'bno': bno})
 
 PORT = int(os.environ.get('BBF_PORT', 8765))
 host = '0.0.0.0' if cfg['NETWORK'].lower() == 'yes' else '127.0.0.1'
