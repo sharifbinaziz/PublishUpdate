@@ -321,12 +321,14 @@ def window():
             on_ui(splash, centre)
             splash.show()
             splash.evaluate_js('go()')
-            time.sleep(4.6)  # the green line takes 4.5 seconds
+            start = time.monotonic()
+            time.sleep(3.9)  # then get the software ready while the line finishes
             win.events.loaded.wait(15)
             opacity(win, 0)  # get the software ready while it cannot be seen
             on_ui(win, maximise)
             win.show()
             time.sleep(0.6)  # time to draw, so no white or half-built page shows
+            time.sleep(max(0, start + 4.7 - time.monotonic()))  # software appears at 5 seconds
             fade(splash, 1, 0)
         finally:  # whatever happens, the main window must appear
             try: splash.destroy()  # the opening screen is fully gone first
