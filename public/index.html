@@ -120,6 +120,21 @@ dialog{border-radius:3px}
 .hb .wordmark{width:auto;height:27px;border-radius:0;background:none;margin:4px 0 0 4px}
 @media(max-width:560px){.hb .wordmark{height:20px}}
 @media print{.wordmark{display:none}}
+#report{display:none}
+@media print{
+body.report{background:#fff!important;color:#10291c;font-size:12px;margin:0;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.report>:not(#report){display:none!important}
+body.report #report{display:block}
+#report header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #087f3e;padding:0 0 8px}
+#report header b{font-size:22px;display:block}#report header div:last-child{text-align:right}
+#report h2{font-size:15px;color:#087f3e;margin:16px 0 8px;break-after:avoid}
+#report .sum{display:flex;gap:8px;margin-top:10px}#report .sum div{flex:1;border:1px solid #b4cfba;padding:8px 12px}#report .sum b{display:block;font-size:19px}
+#report .row{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:5px 0;break-inside:avoid}
+#report .track{border:1px solid #cfe3d6;height:14px}#report .fill{background:#a8d8bc;height:100%}#report .row span:last-child{text-align:right}
+#report table{width:100%;border-collapse:collapse}#report th{background:#e3f1e8;color:#10291c}#report thead{display:table-header-group}
+#report th,#report td{border:1px solid #b4cfba;padding:3px 5px;text-align:left;font-size:11px}#report tr{break-inside:avoid}
+#report .n{text-align:right}
+}
 </style>
 <div class="bars"><div id="mbar"></div><div class="top"><div class="hb"><img class="wordmark" src="wordmark.png" alt="Bagdad Bread Factory"></div><span id="clock"></span></div>
 <nav><div id="menu"></div></nav></div>
@@ -240,6 +255,22 @@ function search(v){
 }
 const day=d=>new Date(d+'T00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long'});
 const card=(icon,label,value,cls='')=>`<div class="card ${cls}"><i>${icon}</i><br>${label}<b>${value}</b></div>`;
+// A4 report for the chosen date (print window: choose "Save as PDF")
+function printReport(){
+  const t=today(),total=sum(t,'code');
+  const money=r=>+r.reduce((s,o)=>s+o.qty*(P.find(p=>p.code===o.code)?.price||0),0).toFixed(2);
+  const shops=B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1);return{n,c:r.length,m:money(r)}}),top=Math.max(1,...shops.map(s=>s.m));
+  const now=new Date().toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase();
+  let el=$('report');if(!el){el=document.createElement('div');el.id='report';document.body.append(el)}
+  el.innerHTML=`<header><div><b>বাগদাদ ব্রেড ফ্যাক্টরি</b>দৈনিক অর্ডার রিপোর্ট</div><div>অর্ডারের তারিখ: ${dmy($('date').value)}<br>প্রিন্ট: ${now}</div></header>
+  <div class="sum"><div>মোট টাকা<b>৳${bn(money(t))}</b></div><div>যেসব শাখা পাঠিয়েছে<b>${bn(shops.filter(s=>s.c).length)} / ${bn(B.length)}</b></div><div>অর্ডার করা পণ্য<b>${bn(Object.keys(total).length)} টি</b></div></div>
+  <h2>শোরুম অনুযায়ী টাকা</h2>${shops.map(s=>`<div class="row"><span>${s.n}</span><div class="track"><div class="fill" style="width:${s.m/top*100}%"></div></div><span>${s.c?'৳'+bn(s.m):'অর্ডার আসেনি'}</span></div>`).join('')}
+  <h2>কোন শাখায় কোন পণ্য গেছে</h2><table><thead><tr><th>পণ্য${B.map(n=>`<th class="n">${n}`).join('')}<th class="n">মোট<th class="n">টাকা</thead>${P.filter(p=>total[p.code]).map(p=>`<tr><td>${esc(p.bn||p.en)}${B.map((_,i)=>{const o=t.find(o=>o.code===p.code&&o.branch===i+1);return `<td class="n">${o?bn(o.qty):'—'}`}).join('')}<td class="n"><b>${bn(total[p.code])} ${unit(p.code)}</b><td class="n">${p.price!=null?'৳'+bn(money(t.filter(o=>o.code===p.code))):'—'}`).join('')||'<tr><td colspan="9">এই দিনে কোনো অর্ডার নেই'}</table>`;
+  const size=document.createElement('style');size.textContent='@page{size:A4;margin:12mm}';document.head.append(size);
+  document.body.classList.add('report');
+  addEventListener('afterprint',()=>{size.remove();document.body.classList.remove('report')},{once:true});
+  print();
+}
 const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}`).join('')}</tr>${rows.join('')||'<tr><td colspan="9">এখনো কিছু নেই</tr>'}</table></div>`;
 function show(){
   const t=today(),got=new Set(t.map(o=>o.branch)),total=sum(t,'code');
@@ -249,7 +280,7 @@ function show(){
   let h='';
   if(page==='dash'){
     const money=rows=>+rows.reduce((s,o)=>s+o.qty*(P.find(p=>p.code===o.code)?.price||0),0).toFixed(2);
-    h=`<div class="grid">${card('৳','এই দিনের মোট টাকা','৳'+bn(money(t)),'green')}${card(IC.cal,'গত ৭ দিনের মোট টাকা','৳'+bn(money(data.orders)))}${card(IC.shop,'যেসব শাখা পাঠিয়েছে',bn(got.size)+' / ৬')}${card(IC.box,'অর্ডার করা পণ্য',bn(Object.keys(total).length)+' টি')}</div>`+
+    h=`<div class="bar" style="justify-content:flex-end"><button class="btn main" onclick="printReport()">${IC.print} রিপোর্ট প্রিন্ট (A4)</button></div><div class="grid">${card('৳','এই দিনের মোট টাকা','৳'+bn(money(t)),'green')}${card(IC.cal,'গত ৭ দিনের মোট টাকা','৳'+bn(money(data.orders)))}${card(IC.shop,'যেসব শাখা পাঠিয়েছে',bn(got.size)+' / ৬')}${card(IC.box,'অর্ডার করা পণ্য',bn(Object.keys(total).length)+' টি')}</div>`+
       table(['শোরুম','পণ্য সংখ্যা','টাকা'],B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1);return `<tr><td>${n}<td>${r.length?bn(r.length)+' টি':'অর্ডার আসেনি'}<td>৳${bn(money(r))}`}).concat(`<tr><th colspan="2">মোট<th>৳${bn(money(t))}`))+
       `<h3 style="margin:16px 0 8px">কোন পণ্য কত নেওয়া হয়েছে</h3>`+
       table(['পণ্য','দাম / একক',...B,'মোট পরিমাণ','মোট টাকা'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])} ${unit(p.code)}</strong><td>${p.price!=null?'৳'+bn(money(t.filter(o=>o.code===p.code))):'—'}`,10).concat(t.length?`<tr><th colspan="9">মোট<th>৳${bn(money(t))}`:[]))+
