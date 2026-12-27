@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<html lang="bn" writingsuggestions="false"><title>Bagdad Bread Factory</title><meta name="theme-color" content="#24292e"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<html lang="bn" writingsuggestions="false"><title>Bagdad Bread Factory</title><meta name="theme-color" content="#0ba562"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,'Noto Sans Bengali',sans-serif;background:#eafdf3;color:#10261b}
 .top{background:#0ba562;color:#fff;padding:12px 30px;font-weight:700}
@@ -56,10 +56,10 @@ html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block
 @media print{.receipt.memo td:first-child,.receipt.memo th:first-child{padding-right:4px}
 .receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){text-align:right;white-space:nowrap;padding-left:8px}}
 @media screen{
-#mbar{display:flex;gap:2px;margin-left:18px;font-size:14px}
-.bars .top{position:relative;z-index:8}
-#mbar button{border:0;background:none;color:#fff;font:inherit;padding:4px 12px;border-radius:3px;cursor:pointer}
+#mbar{display:flex;gap:2px;padding:2px 8px;background:#e8f2ea;border-bottom:1px solid #b4cfba;font-size:13px;position:relative;z-index:8}
+#mbar button{border:0;background:none;color:#0d4d27;font:inherit;padding:4px 12px;border-radius:3px;cursor:pointer}
 #mbar button:hover,#mbar .open>button{background:#087f3e;color:#fff}
+#mbar li button:hover{color:#fff}
 #mbar>div{position:relative}
 #mbar ul{display:none;position:absolute;top:100%;left:0;margin:0;padding:4px;list-style:none;min-width:270px;background:#fff;border:1px solid #b3c8b8;box-shadow:0 8px 20px #0003}
 #mbar .open ul{display:block}
@@ -98,7 +98,7 @@ th{background:#1d4630;color:#fff;border:1px solid #3c6a4f;padding:6px 8px}
 td{border:1px solid #d5e6d9;padding:6px 8px;background:#eef8f1}tr:nth-child(even) td{background:#fff}tr:hover td{background:#fff3cd}
 dialog{border-radius:3px}
 .osplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;align-items:start}
-#side{position:sticky;top:115px;max-height:calc(100vh - 125px);overflow:auto}
+#side{position:sticky;top:145px;max-height:calc(100vh - 155px);overflow:auto}
 @media(max-width:900px){.osplit{display:block}#side{position:static;max-height:none;margin-top:8px}}
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 .secret{-webkit-text-security:disc}
@@ -109,18 +109,8 @@ dialog{border-radius:3px}
 #toast button{border:0;background:none;color:#cfe3d6;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 }
 @media print{#toast{display:none}}
-@media screen and (display-mode:window-controls-overlay){
-body{padding-top:env(titlebar-area-height,33px)}
-body::before{content:"";position:fixed;left:0;top:0;width:100%;height:env(titlebar-area-height,33px);background:#24292e;z-index:9;-webkit-app-region:drag;app-region:drag}
-.bars{top:env(titlebar-area-height,33px);z-index:10}
-.bars .top{position:static}
-#mbar{position:fixed;left:env(titlebar-area-x,0px);top:env(titlebar-area-y,0px);height:env(titlebar-area-height,33px);margin:0;padding-left:34px;align-items:center;z-index:10;background:url(icon-192.png) 9px center/18px no-repeat;-webkit-app-region:no-drag;app-region:no-drag}
-#mbar button:hover,#mbar .open>button{background:#444c56}
-#mbar li button:hover{background:#087f3e}
-#side{top:calc(115px + env(titlebar-area-height,33px));max-height:calc(100vh - 125px - env(titlebar-area-height,33px))}
-}
 </style>
-<div class="bars"><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1><div id="mbar"></div></div><span id="clock"></span></div>
+<div class="bars"><div id="mbar"></div><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1></div><span id="clock"></span></div>
 <nav><div id="menu"></div></nav></div>
 <div class="wrap">
 <main><img class="printlogo" src="logo.png" alt=""><div class="head"><h1 id="title"></h1><label>কোন দিনের জন্য <input autocomplete="off" type="date" id="date"> <span id="bndate"></span></label></div><p id="msg" role="status"></p><div id="view"></div></main></div>
