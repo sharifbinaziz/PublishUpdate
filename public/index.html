@@ -1,6 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <html lang="bn" writingsuggestions="false"><title>বাগদাদ ব্রেড ফ্যাক্টরি</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#24292e">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,'Noto Sans Bengali',sans-serif;background:#eafdf3;color:#10261b}
 .top{background:#0ba562;color:#fff;padding:12px 30px;font-weight:700}
@@ -56,16 +55,18 @@ html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block
 .receipt .end{border-top:1px dashed #000;margin-top:5px;padding-top:5px}}
 @media print{.receipt.memo td:first-child,.receipt.memo th:first-child{padding-right:4px}
 .receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){text-align:right;white-space:nowrap;padding-left:8px}}
-/* dark header and tabs, GitHub Desktop style */
 @media screen{
-.bars .top{background:#24292e;color:#fff;border:0;border-bottom:1px solid #141414;box-shadow:none}
-.bars #clock{background:#2f363d;border-color:#141414;color:#d1d5da}
-.bars nav{display:block;padding:0;background:#24292e;border-bottom:1px solid #141414}
-.bars #menu{gap:0}
-.bars nav button,.bars nav button.on,.bars nav button:hover{min-width:160px;margin:0;padding:11px 18px;border:0;border-right:1px solid #141414;border-radius:0;background:#24292e;color:#959da5;box-shadow:none;transform:none;filter:none}
-.bars nav button:hover{background:#2f363d;color:#fff}
-.bars nav button.on{color:#fff;background:#2b3036;box-shadow:inset 0 -3px #0366d6}
+#mbar{display:flex;gap:2px;padding:2px 8px;background:#e8f2ea;border-bottom:1px solid #b4cfba;font-size:13px;position:relative;z-index:8}
+#mbar button{border:0;background:none;color:#0d4d27;font:inherit;padding:4px 12px;border-radius:3px;cursor:pointer}
+#mbar button:hover,#mbar .open>button{background:#087f3e;color:#fff}
+#mbar>div{position:relative}
+#mbar ul{display:none;position:absolute;top:100%;left:0;margin:0;padding:4px;list-style:none;min-width:270px;background:#fff;border:1px solid #b3c8b8;box-shadow:0 8px 20px #0003}
+#mbar .open ul{display:block}
+#mbar li button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;padding:7px 12px}
+#mbar li button:disabled{opacity:.4;pointer-events:none}
+#mbar small{opacity:.7}
 }
+@media print{#mbar{display:none}}
 </style>
 <style>
 @media screen{
@@ -96,7 +97,7 @@ th{background:#1d4630;color:#fff;border:1px solid #3c6a4f;padding:6px 8px}
 td{border:1px solid #d5e6d9;padding:6px 8px;background:#eef8f1}tr:nth-child(even) td{background:#fff}tr:hover td{background:#fff3cd}
 dialog{border-radius:3px}
 .osplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;align-items:start}
-#side{position:sticky;top:115px;max-height:calc(100vh - 125px);overflow:auto}
+#side{position:sticky;top:145px;max-height:calc(100vh - 155px);overflow:auto}
 @media(max-width:900px){.osplit{display:block}#side{position:static;max-height:none;margin-top:8px}}
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
 .secret{-webkit-text-security:disc}
@@ -108,7 +109,7 @@ dialog{border-radius:3px}
 }
 @media print{#toast{display:none}}
 </style>
-<div class="bars"><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1></div><span id="clock"></span></div>
+<div class="bars"><div id="mbar"></div><div class="top"><div class="hb"><img src="logo.png" alt=""><h1>BAGDAD BREAD FACTORY</h1></div><span id="clock"></span></div>
 <nav><div id="menu"></div></nav></div>
 <div class="wrap">
 <main><img class="printlogo" src="logo.png" alt=""><div class="head"><h1 id="title"></h1><label>কোন দিনের জন্য <input autocomplete="off" type="date" id="date"> <span id="bndate"></span></label></div><p id="msg" role="status"></p><div id="view"></div></main></div>
@@ -312,4 +313,29 @@ document.onkeydown=e=>{
 document.onchange=e=>{if(e.target.dataset.c)commit(e.target);if(e.target.id==='br'){branch=+e.target.value;pick();show()}if(e.target.id==='date')load()};
 const tick=()=>$('clock').textContent=new Date().toLocaleString('en-US');tick();setInterval(tick,1000);
 load();
+// menu row: File, Edit, View, Help
+const go=k=>document.querySelector(`#menu [data-go="${k}"]`).click();
+const printBtn=()=>document.querySelector('#view button[onclick="print()"]');
+function help(){
+  const d=document.createElement('dialog');
+  d.innerHTML='<form method="dialog"><p>Enter: পণ্য বাছাই ও পরিমাণ যোগ<br>Ctrl+S: সেভ<br>Ctrl+Shift+S: শাখা বেছে সেভ</p><button class="btn main">ঠিক আছে</button></form>';
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+}
+const onOrder=()=>page==='order';
+const MENUS={
+  File:[['নতুন অর্ডার',()=>go('order')],['সেভ',()=>$(onOrder()?'save':'addp').click(),'Ctrl+S',()=>onOrder()||page==='prods'],['শাখা বেছে সেভ',()=>saveTo(),'Ctrl+Shift+S',onOrder],['প্রিন্ট',()=>printBtn().click(),'',printBtn]],
+  Edit:[['পণ্য খুঁজুন',()=>{go('order');toSearch()}],['নতুন পণ্য যোগ',()=>{go('prods');$('code').focus()}]],
+  View:[...Object.entries(PAGES).map(([k,v])=>[v,()=>go(k)]),['ফুল স্ক্রিন',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()]],
+  Help:[['কিবোর্ড শর্টকাট',help]]};
+$('mbar').innerHTML=Object.entries(MENUS).map(([m,list])=>`<div><button data-top>${m}</button><ul>${list.map((x,i)=>`<li><button data-m="${m}" data-i="${i}">${x[0]}<small>${x[2]||''}</small></button>`).join('')}</ul></div>`).join('');
+const closeMenus=()=>document.querySelectorAll('#mbar .open').forEach(e=>e.classList.remove('open'));
+const openMenu=box=>{closeMenus();box.classList.add('open');box.querySelectorAll('[data-m]').forEach(b=>{const t=MENUS[b.dataset.m][b.dataset.i][3];b.disabled=!!t&&!t()})};
+$('mbar').onmouseover=e=>{const t=e.target.closest('[data-top]');if(t&&document.querySelector('#mbar .open'))openMenu(t.parentNode)};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#mbar [data-top]'),m=e.target.closest('#mbar [data-m]');
+  if(t){t.parentNode.classList.contains('open')?closeMenus():openMenu(t.parentNode);return}
+  if(!e.target.closest('#mbar ul')||m)closeMenus();
+  if(m)MENUS[m.dataset.m][m.dataset.i][1]();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 </script>
