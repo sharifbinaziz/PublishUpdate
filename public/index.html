@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <html lang="bn" writingsuggestions="false"><title>বাগদাদ ব্রেড ফ্যাক্টরি</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#24292e">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,'Noto Sans Bengali',sans-serif;background:#eafdf3;color:#10261b}
 .top{background:#0ba562;color:#fff;padding:12px 30px;font-weight:700}
@@ -55,6 +56,16 @@ html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block
 .receipt .end{border-top:1px dashed #000;margin-top:5px;padding-top:5px}}
 @media print{.receipt.memo td:first-child,.receipt.memo th:first-child{padding-right:4px}
 .receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){text-align:right;white-space:nowrap;padding-left:8px}}
+/* dark header and tabs, GitHub Desktop style */
+@media screen{
+.bars .top{background:#24292e;color:#fff;border:0;border-bottom:1px solid #141414;box-shadow:none}
+.bars #clock{background:#2f363d;border-color:#141414;color:#d1d5da}
+.bars nav{display:block;padding:0;background:#24292e;border-bottom:1px solid #141414}
+.bars #menu{gap:0}
+.bars nav button,.bars nav button.on,.bars nav button:hover{min-width:160px;margin:0;padding:11px 18px;border:0;border-right:1px solid #141414;border-radius:0;background:#24292e;color:#959da5;box-shadow:none;transform:none;filter:none}
+.bars nav button:hover{background:#2f363d;color:#fff}
+.bars nav button.on{color:#fff;background:#2b3036;box-shadow:inset 0 -3px #0366d6}
+}
 </style>
 <style>
 @media screen{
@@ -226,6 +237,8 @@ function show(){
     const money=rows=>+rows.reduce((s,o)=>s+o.qty*(P.find(p=>p.code===o.code)?.price||0),0).toFixed(2);
     h=`<div class="grid">${card('৳','এই দিনের মোট টাকা','৳'+bn(money(t)),'green')}${card(IC.cal,'গত ৭ দিনের মোট টাকা','৳'+bn(money(data.orders)))}${card(IC.shop,'যেসব শাখা পাঠিয়েছে',bn(got.size)+' / ৬')}${card(IC.box,'অর্ডার করা পণ্য',bn(Object.keys(total).length)+' টি')}</div>`+
       table(['শোরুম','পণ্য সংখ্যা','টাকা'],B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1);return `<tr><td>${n}<td>${r.length?bn(r.length)+' টি':'অর্ডার আসেনি'}<td>৳${bn(money(r))}`}).concat(`<tr><th colspan="2">মোট<th>৳${bn(money(t))}`))+
+      `<h3 style="margin:16px 0 8px">কোন পণ্য কত নেওয়া হয়েছে</h3>`+
+      table(['পণ্য','দাম / একক',...B,'মোট পরিমাণ','মোট টাকা'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])} ${unit(p.code)}</strong><td>${p.price!=null?'৳'+bn(money(t.filter(o=>o.code===p.code))):'—'}`,10).concat(t.length?`<tr><th colspan="9">মোট<th>৳${bn(money(t))}`:[]))+
       `<div class="bar" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-reset="1" style="color:#c4242b">${IC.trash} পুরো সফটওয়্যার রিসেট</button></div>`;
   }
   if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
