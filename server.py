@@ -16,7 +16,7 @@ def taskbar_icon():
             import shutil
             shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public', 'favicon.ico'), ico)
         except OSError as e: print('Icon update:', e)
-        title = 'Bagdad Bread Factory'
+        title = 'BBF Supply Chain Management'
         ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
         u.EnumWindows.argtypes = [ENUM, W.LPARAM]
         u.GetWindowTextW.argtypes = [W.HWND, W.LPWSTR, C.c_int]
@@ -43,7 +43,7 @@ def taskbar_icon():
                     vt = C.cast(store, C.POINTER(C.POINTER(C.c_void_p)))[0]
                     put = C.WINFUNCTYPE(C.c_long, C.c_void_p, C.POINTER(KEY), C.POINTER(VAR))(vt[6])
                     run = f'"{os.path.join(home, "py", "BagdadFactory.exe")}" "{os.path.join(home, "launcher.py")}"'
-                    for pid, val in ((2, run), (4, 'Bagdad Factory'), (3, ico + ',0'), (5, 'BagdadBreadFactory.Factory')):
+                    for pid, val in ((2, run), (4, 'BBF Supply Chain Management'), (3, ico + ',0'), (5, 'BagdadBreadFactory.Factory')):
                         put(store, C.byref(KEY(fmt, pid)), C.byref(VAR(31, (0, 0, 0), val)))
                     C.WINFUNCTYPE(C.c_ulong, C.c_void_p)(vt[2])(store)
                 u.SendMessageW(h, 0x80, 1, big); u.SendMessageW(h, 0x80, 0, small); done.add(h)
