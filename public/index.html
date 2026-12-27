@@ -182,6 +182,37 @@ function saveTo(){
   d.onclose=()=>{const n=+d.returnValue;d.remove();if(!n)return;branch=n;show();send('order',{date:$('date').value,branch,items}).then(()=>$('find')?.focus())};
   document.body.append(d);d.showModal();
 }
+// Search: matches the spelling, the sound (Banglish: "batar bon") and small typos
+const BN='কkখkগgঘgঙngচcছcজjঝjঞnটtঠtডdঢdণnতtথtদdধdনnপpফfবbভbমmযjরrলlশsষsসsহhড়rঢ়rয়yৎtংng';
+const latin=w=>w.normalize('NFC').replace(/[\u0980-\u09ff]/g,c=>{const i=BN.indexOf(c);return i<0?(/[অ-ঔা-ৌ]/.test(c)?'a':''):BN.slice(i+1).match(/^[a-z]*/)[0]});
+const sound=w=>{const t=latin(w).replace(/ph/g,'f').replace(/x/g,'ks').replace(/[cq]/g,'k').replace(/v/g,'b').replace(/z/g,'j').replace(/(?!^)h/g,'').replace(/(.)\1+/g,'$1');
+  return (/^[aeiou]/.test(t)?'a':'')+t.replace(/[aeiouwy]/g,'')};
+function typos(a,b){ // how many letters differ
+  let r=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(n[j-1]+1,r[j]+1,r[j-1]+(a[i-1]!==b[j-1]));r=n}
+  return r[b.length];
+}
+function match(q,w){ // lower is better, 9 is no match
+  if(w.startsWith(q))return 0;
+  if(w.includes(q))return 1;
+  if(/\d/.test(q))return 9;
+  const x=sound(q),y=sound(w);
+  if(x.length>1&&x===y)return 2;
+  if(x.length>1&&y.startsWith(x))return 3;
+  if(q.length>3&&typos(q,w)<=(q.length>6?2:1))return 4;
+  if(x.length>2&&x[0]===y[0]&&typos(x,y.slice(0,x.length))<=1)return 5;
+  return 9;
+}
+function search(v){
+  const q=v.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).split(/\s+/).filter(Boolean);
+  const list=[...document.querySelectorAll('.row')].map(r=>{
+    const w=r.dataset.s.split(/[^0-9a-z\u0980-\u09ff]+/).filter(Boolean);w.push(w.slice(1).join(''));
+    const m=q.map(t=>Math.min(...w.map(x=>match(t,x))));
+    return {r,hits:m.filter(n=>n<9).length,score:m.reduce((a,b)=>a+b,0)};
+  });
+  const best=Math.max(0,...list.map(o=>o.hits)); // all words if possible, else as many as match
+  for(const o of list){o.r.hidden=q.length>0&&(!best||o.hits<best);o.r.dataset.score=o.score}
+}
 const day=d=>new Date(d+'T00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long'});
 const card=(icon,label,value,cls='')=>`<div class="card ${cls}"><i>${icon}</i><br>${label}<b>${value}</b></div>`;
 const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}`).join('')}</tr>${rows.join('')||'<tr><td colspan="9">এখনো কিছু নেই</tr>'}</table></div>`;
@@ -198,7 +229,7 @@ function show(){
       `<div class="bar" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-reset="1" style="color:#c4242b">${IC.trash} পুরো সফটওয়্যার রিসেট</button></div>`;
   }
   if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">অর্ডার সেভ করুন</button></div>`+
-    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
+    table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+' '+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
   if(page==='list'){
     h=`<div class="receipt"><img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
 <div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p>অর্ডারের তারিখ: ${dmy($('date').value)}</p>
@@ -235,7 +266,7 @@ document.onclick=e=>{
 document.oninput=e=>{
   const m=e.target.dataset.mq;
   if(m!==undefined){typed[key(memoRows()[m])]=e.target.value===''?'':+e.target.value;fill()}
-  if(e.target.id==='find')document.querySelectorAll('.row').forEach(r=>r.hidden=!r.dataset.s.includes(e.target.value.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))));
+  if(e.target.id==='find')search(e.target.value);
   if(e.target.id==='find')document.querySelectorAll('.cat').forEach(c=>{let r=c.nextElementSibling;while(r&&!r.classList.contains('cat')&&r.hidden)r=r.nextElementSibling;c.hidden=!r||r.classList.contains('cat')});
 };
 // new order: search, Enter, amount, Enter
@@ -257,7 +288,7 @@ document.onkeydown=e=>{
       e.preventDefault();
       const q=t.value.trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));if(!q)return;
       const rows=[...document.querySelectorAll('.row')].filter(r=>!r.hidden);
-      const r=rows.find(r=>r.dataset.s.split(' ')[0]===q)||rows[0];
+      const r=rows.find(r=>r.dataset.s.split(' ')[0]===q)||rows.sort((a,b)=>a.dataset.score-b.dataset.score)[0];
       if(r){const i=r.querySelector('input');i.focus({preventScroll:true});i.scrollIntoView({block:'center'})}
     }
     return;
