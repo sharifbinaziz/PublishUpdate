@@ -178,9 +178,39 @@ class App(SimpleHTTPRequestHandler):
 
 PORT = int(os.environ.get('BBF_PORT', 8765))
 host = '0.0.0.0' if cfg['NETWORK'].lower() == 'yes' else '127.0.0.1'
+URL, TITLE = f'http://localhost:{PORT}', 'BBF Supply Chain Management'
+webview = None  # own window (new installer); older installs keep using the Edge app window
+if os.name == 'nt' and not os.environ.get('BBF_PORT'):
+    try: import webview
+    except Exception as e: print('No own window:', e)
+
+def window():
+    threading.Thread(target=taskbar_icon).start()
+    webview.create_window(TITLE, URL, width=1366, height=768, maximized=True, text_select=True)
+    webview.start(gui='edgechromium')  # returns when the window is closed
+
+def focus():  # opened twice: bring the first window forward
+    import ctypes
+    u = ctypes.WinDLL('user32'); u.FindWindowW.restype = ctypes.c_void_p
+    u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]; u.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+    h = u.FindWindowW(None, TITLE)
+    if h: u.ShowWindow(h, 9); u.SetForegroundWindow(h)
+    return bool(h)
+
 try: server = ThreadingHTTPServer((host, PORT), App)
 except OSError:
-    show(f'http://localhost:{PORT}'); raise SystemExit('Already running.')
-print(f'Running at http://localhost:{PORT}  (keep this window open)\nData: {DATA}')
-if not os.environ.get('BBF_PORT'): show(f'http://localhost:{PORT}')
-server.serve_forever(); server.server_close()
+    if not (webview and focus()): show(URL)
+    raise SystemExit('Already running.')
+print(f'Running at {URL}  (keep this window open)\nData: {DATA}')
+if webview:
+    def serve():
+        server.serve_forever()
+        for w in list(webview.windows): w.destroy()  # asked to quit for an update
+    t = threading.Thread(target=serve, daemon=True); t.start()
+    try: window(); server.shutdown()
+    except Exception as e:
+        print('Own window failed:', e); show(URL); t.join()
+else:
+    if not os.environ.get('BBF_PORT'): show(URL)
+    server.serve_forever()
+server.server_close()
