@@ -245,7 +245,7 @@ function match(q,w){ // lower is better, 9 is no match
 }
 function search(v){
   const q=v.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).split(/\s+/).filter(Boolean);
-  const list=[...document.querySelectorAll('.row')].map(r=>{
+  const list=[...document.querySelectorAll('#view .row')].map(r=>{
     const w=r.dataset.s.split(/[^0-9a-z\u0980-\u09ff]+/).filter(Boolean);w.push(w.slice(1).join(''));
     const m=q.map(t=>Math.min(...w.map(x=>match(t,x))));
     return {r,hits:m.filter(n=>n<9).length,score:m.reduce((a,b)=>a+b,0)};
@@ -347,7 +347,7 @@ document.onkeydown=e=>{
     else if(t.id==='find'){
       e.preventDefault();
       const q=t.value.trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));if(!q)return;
-      const rows=[...document.querySelectorAll('.row')].filter(r=>!r.hidden);
+      const rows=[...document.querySelectorAll('#view .row')].filter(r=>!r.hidden);
       const r=rows.find(r=>r.dataset.s.split(' ')[0]===q)||rows.sort((a,b)=>a.dataset.score-b.dataset.score)[0];
       if(r){const i=r.querySelector('input');i.focus({preventScroll:true});i.scrollIntoView({block:'center'})}
     }
