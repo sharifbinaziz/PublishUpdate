@@ -139,6 +139,8 @@ def next_bno(c, date, branch):
 with c:  # receipts saved before this get their showroom number now
     for date, no, branch in [tuple(r) for r in c.execute('SELECT DISTINCT date,no,branch FROM slips s WHERE NOT EXISTS(SELECT 1 FROM slipbn b WHERE b.date=s.date AND b.no=s.no) ORDER BY date,no')]:
         c.execute('INSERT INTO slipbn VALUES(?,?,?,?)', (date, no, branch, next_bno(c, date, branch)))
+# What a product was called and cost on a date, kept from before it was changed or deleted
+c.execute('CREATE TABLE IF NOT EXISTS dayprod(date TEXT, code INTEGER, bn TEXT, en TEXT, unit TEXT, price REAL, cat INTEGER, PRIMARY KEY(date,code))')
 c.close(); latest()
 
 class App(SimpleHTTPRequestHandler):
@@ -159,6 +161,7 @@ class App(SimpleHTTPRequestHandler):
         out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products'),
                'slips': rows('SELECT s.*,b.bno FROM slips s LEFT JOIN slipbn b ON b.date=s.date AND b.no=s.no WHERE s.date=?', (d,)),
                'next': {b: next_bno(c, d, b) for b in range(1, 7)}}
+        out['day'] = rows("SELECT * FROM dayprod WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d))
         c.close(); self.reply(out)
     def do_POST(self):
         origin = self.headers.get('Origin')
@@ -176,6 +179,9 @@ class App(SimpleHTTPRequestHandler):
                         if not allowed: return self.reply({}, 401)
                         if int(b['code']) <= 0 or not b['en']: raise ValueError
                         daily()
+                        with c:  # days that already have orders keep the old name and price
+                            for p in b.get('keep', []):
+                                c.execute('INSERT OR IGNORE INTO dayprod SELECT date,?,?,?,?,?,? FROM orders WHERE code=? GROUP BY date', (p['code'], p.get('bn'), p.get('en'), p.get('unit'), p.get('price'), p.get('cat'), p['code']))
                         with c: c.execute('INSERT OR REPLACE INTO products(code,bn,en,unit,deleted,price,cat) VALUES(?,?,?,?,?,?,?)', (int(b['code']), b.get('bn', ''), b['en'], b['unit'], 1 if b.get('deleted') else 0, None if b.get('price') in (None, '') else float(b['price']), b.get('cat')))
                     elif self.path == '/api/order':
                         date, branch = b['date'], int(b['branch'])
@@ -207,6 +213,7 @@ class App(SimpleHTTPRequestHandler):
                             c.execute('DELETE FROM slipno')
                             c.execute('DELETE FROM slipbn')
                             c.execute('DELETE FROM products')
+                            c.execute('DELETE FROM dayprod')
                     else: return self.reply({}, 404)
                 finally: c.close()
                 latest()
