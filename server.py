@@ -290,9 +290,11 @@ def window():
             time.sleep(3.5)
             win.events.loaded.wait(15)
         finally:  # whatever happens, the main window must appear
-            win.show()
-            if not big[0]: toggle()
-            splash.destroy()
+            try: splash.hide()  # the opening screen goes away first, then the software opens
+            finally:
+                win.show()
+                if not big[0]: toggle()
+                splash.destroy()
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
