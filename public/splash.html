@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>BBF Starting</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#10291c;font-family:'Segoe UI',Arial,sans-serif;user-select:none;cursor:default}
+.card{display:flex;gap:18px;box-sizing:border-box;height:100%;padding:16px}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 4px 6px 16px}
+.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;line-height:1.25;margin-bottom:56px}.brand img{width:60px;height:60px}
+p{margin:0 0 10px;font-size:12px;color:#667a6f}small{margin-top:auto;font-size:11px;color:#8a9a91}
+.track{height:4px;border-radius:4px;background:#e3efe8;overflow:hidden}.track i{display:block;height:100%;background:#0a9a4b;animation:fill 3.4s ease-out forwards}
+.art{width:55%;border-radius:10px;overflow:hidden;background:#3a2413}
+.art img{width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06)}
+.art img.in{opacity:1;transform:scale(1);transition:opacity 1.2s ease,transform 3.6s ease-out}
+@keyframes fill{from{width:0}to{width:100%}}
+</style></head><body><div class="card">
+<div class="info"><div class="brand"><img src="splash-logo.png" alt=""><span>BBF Supply Chain<br>Management</span></div>
+<p>© <span id="year"></span> Bagdad Bread Factory. All rights reserved.</p><p id="status">Starting…</p>
+<div class="track"><i></i></div><small>Powered by Shadman · sharifbinaziz.web.app</small></div>
+<div class="art"><img id="art" alt=""></div></div>
+<script>
+// one photo each time the software opens; the server sends which one
+const n=+new URLSearchParams(location.search).get('n')||1,art=document.getElementById('art');
+art.onload=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.add('in')));
+art.src=`splash-${n}.jpg`;
+document.getElementById('year').textContent=new Date().getFullYear();
+const say=t=>()=>document.getElementById('status').textContent=t;
+setTimeout(say('Loading products…'),1100);setTimeout(say('Preparing your workspace…'),2300);
+</script></body></html>

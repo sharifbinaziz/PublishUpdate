@@ -1,4 +1,4 @@
-import json, os, re, sqlite3, shutil, threading, webbrowser, datetime, glob
+import json, os, re, sqlite3, shutil, threading, webbrowser, datetime, glob, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -221,10 +221,34 @@ if os.name == 'nt' and not os.environ.get('BBF_PORT'):
     try: import webview
     except Exception as e: print('No own window:', e)
 
+def next_photo():  # a different opening photo every time
+    p = os.path.join(DATA, 'splash.txt')
+    try:
+        with open(p) as f: n = int(f.read()) % 4 + 1
+    except (OSError, ValueError): n = 1
+    try:
+        with open(p, 'w') as f: f.write(str(n))
+    except OSError: pass
+    return n
+
+def rounded(w):  # round the corners of the opening screen
+    try:
+        import ctypes
+        g, u = ctypes.WinDLL('gdi32'), ctypes.WinDLL('user32')
+        g.CreateRoundRectRgn.restype = ctypes.c_void_p
+        u.SetWindowRgn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+        f = w.native
+        u.SetWindowRgn(f.Handle.ToInt32(), g.CreateRoundRectRgn(0, 0, f.Width + 1, f.Height + 1, 32, 32), True)
+    except Exception as e: print('Rounded corners:', e)
+
 def window():
     threading.Thread(target=taskbar_icon).start()
+    # the opening screen floats on the desktop while the main window loads out of sight
+    splash = webview.create_window('BBF Starting', f'{URL}/splash.html?n={next_photo()}', width=750, height=500,
+                                   frameless=True, easy_drag=False, resizable=False, on_top=True)
+    splash.events.shown += lambda: rounded(splash)
     # no Windows title bar: the menu bar inside the page is the only header
-    win = webview.create_window(TITLE, URL, width=1366, height=768, text_select=True, frameless=True, easy_drag=False)
+    win = webview.create_window(TITLE, URL, width=1366, height=768, text_select=True, frameless=True, easy_drag=False, hidden=True)
     big = [False]
     def toggle():
         if big[0]: win.restore()
@@ -261,8 +285,15 @@ def window():
             print('Direct print:', e)
             return False
     win.expose(win_min, win_max, win_close, win_print)
-    win.events.shown += lambda: big[0] or toggle()
-    webview.start(gui='edgechromium')  # returns when the window is closed
+    def open_main():
+        try:
+            time.sleep(3.5)
+            win.events.loaded.wait(15)
+        finally:  # whatever happens, the main window must appear
+            win.show()
+            if not big[0]: toggle()
+            splash.destroy()
+    webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
     import ctypes
