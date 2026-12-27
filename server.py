@@ -367,7 +367,9 @@ def window():
     threading.Thread(target=taskbar_icon).start()
     # the opening screen floats on the desktop while the main window loads out of sight
     splash = webview.create_window('BBF Starting', f'{URL}/splash.html?n={next_photo()}', width=750, height=500,
-                                   frameless=True, easy_drag=False, resizable=False, on_top=True, hidden=True)
+                                   frameless=True, easy_drag=False, resizable=False, on_top=True)
+    # never create the first window hidden: it can then stay invisible for good
+    splash.events.shown += lambda: on_ui(splash, centre)
     # no Windows title bar: the menu bar inside the page is the only header
     win = webview.create_window(TITLE, URL, width=1366, height=768, text_select=True, frameless=True, easy_drag=False, hidden=True)
     big = [False]
@@ -447,8 +449,6 @@ def window():
     def open_main():
         try:
             splash.events.loaded.wait(10)
-            on_ui(splash, centre)
-            splash.show()
             try: splash.evaluate_js('go()')
             except Exception as e: print('Opening screen:', e)
             start = time.monotonic()
@@ -460,12 +460,15 @@ def window():
             time.sleep(0.6)  # time to draw, so no white or half-built page shows
             time.sleep(max(0, start + 4.7 - time.monotonic()))  # software appears at 5 seconds
             fade(splash, 1, 0)
-        finally:  # whatever happens, the main window must appear
-            try: splash.destroy()  # the opening screen is fully gone first
-            finally:
-                win.show()
-                opacity(win, 1)
-                on_ui(win, like_windows)
+        finally:  # whatever happens, the main window must appear, even if one step fails
+            def attempt(step):
+                try: step()
+                except Exception as e: print('Opening:', e)
+            attempt(splash.destroy)  # the opening screen is fully gone first
+            attempt(win.show)
+            attempt(lambda: opacity(win, 1))
+            attempt(lambda: on_ui(win, lambda: win.native.Show()))  # last resort, straight from Windows
+            attempt(lambda: on_ui(win, like_windows))
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
