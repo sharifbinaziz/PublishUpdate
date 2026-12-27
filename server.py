@@ -308,11 +308,13 @@ def window():
         f.MaximizedBounds = Rectangle(a.X - m.X, a.Y - m.Y, a.Width, a.Height)
         f.WindowState = FormWindowState.Maximized
         big[0] = True
-    def fade():  # the opening screen melts away over the finished software
-        for i in range(9, -1, -1):
-            def step(i=i): splash.native.Opacity = i / 10
-            on_ui(splash, step)
-            time.sleep(0.03)
+    def opacity(w, v):
+        def job(): w.native.Opacity = v
+        on_ui(w, job)
+    def fade(w, start, end):
+        for i in range(1, 11):
+            opacity(w, start + (end - start) * i / 10)
+            time.sleep(0.025)
     def open_main():
         try:
             splash.events.loaded.wait(10)
@@ -321,13 +323,17 @@ def window():
             splash.evaluate_js('go()')
             time.sleep(4.6)  # the green line takes 4.5 seconds
             win.events.loaded.wait(15)
+            opacity(win, 0)  # get the software ready while it cannot be seen
             on_ui(win, maximise)
+            win.show()
+            time.sleep(0.6)  # time to draw, so no white or half-built page shows
+            fade(splash, 1, 0)
         finally:  # whatever happens, the main window must appear
-            try:
-                win.show()  # opens behind the opening screen, which stays on top
-                time.sleep(0.6)  # time to draw, so no white or half-built page shows
-                fade()
-            finally: splash.destroy()
+            try: splash.destroy()  # the opening screen is fully gone first
+            finally:
+                win.show()
+                fade(win, 0, 1)
+                opacity(win, 1)
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
