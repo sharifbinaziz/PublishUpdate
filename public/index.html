@@ -106,6 +106,7 @@ th{background:#1d4630;color:#fff;border:1px solid #3c6a4f;padding:6px 8px}
 td{border:1px solid #d5e6d9;padding:6px 8px;background:#eef8f1}tr:nth-child(even) td{background:#fff}tr:hover td{background:#fff3cd}
 dialog{border-radius:3px}
 .osplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;align-items:start}
+#view .osplit>div>.bar{position:sticky;top:125px;z-index:4;background:#d6e8db;padding:4px 0;margin-bottom:4px}
 #side{position:sticky;top:129px;max-height:calc(100vh - 139px);overflow:auto}
 @media(max-width:900px){.osplit{display:block}#side{position:static;max-height:none;margin-top:8px}}
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
@@ -363,7 +364,7 @@ document.oninput=e=>{
 };
 // new order: search, Enter, amount, Enter
 const commit=i=>{if(i.value==='')return;items[i.dataset.c]=+i.value;i.value='';side()};
-const toSearch=()=>{const f=$('find');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()};
+const toSearch=()=>{const f=$('find');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus({preventScroll:true})};
 // numpad types numbers even when Num Lock is off (it would otherwise move the cursor)
 let pad=null;
 addEventListener('keydown',e=>{
@@ -389,7 +390,8 @@ document.onkeydown=e=>{
   if(page!=='order'||!$('find')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
   const t=e.target;
   if(e.key==='Enter'){
-    if(t.dataset.c){e.preventDefault();commit(t);toSearch()}
+    if(t.dataset.c){ // stay where you are: keep this row at the same place on screen
+      e.preventDefault();const y=t.getBoundingClientRect().top;commit(t);toSearch();scrollBy({top:t.getBoundingClientRect().top-y,behavior:'instant'})}
     else if(t.id==='find'){
       e.preventDefault();
       const q=t.value.trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));if(!q)return;
