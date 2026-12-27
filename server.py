@@ -50,9 +50,21 @@ def taskbar_icon():
             if done and _ > 10: break
             time.sleep(0.5)
     except Exception as e: print('Taskbar icon:', e)
+def installed_app():
+    # shortcut Edge makes on "Install this site as an app": only that window can hold the menu in its title bar
+    for root in (os.path.join(os.environ.get('APPDATA', ''), r'Microsoft\Windows\Start Menu\Programs'),
+                 os.path.join(os.path.expanduser('~'), 'Desktop')):
+        for f in glob.glob(os.path.join(glob.escape(root), '**', 'Bagdad Bread Factory*.lnk'), recursive=True):
+            try:
+                with open(f, 'rb') as h:
+                    if '--app-id='.encode('utf-16-le') in h.read(): return f
+            except OSError: pass
 def show(url):
     if os.name == 'nt': threading.Thread(target=taskbar_icon).start()
-    try: os.startfile('msedge', arguments=f'--app={url}')  # own window, like software
+    try:
+        app = installed_app()
+        if app: os.startfile(app)
+        else: os.startfile('msedge', arguments=f'--app={url}')  # own window, like software
     except Exception: webbrowser.open(url)
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = {'PASSWORD': '', 'SECOND_BACKUP': '', 'NETWORK': 'no'}
