@@ -332,7 +332,6 @@ def window():
             try: splash.destroy()  # the opening screen is fully gone first
             finally:
                 win.show()
-                fade(win, 0, 1)
                 opacity(win, 1)
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
