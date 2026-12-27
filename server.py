@@ -320,7 +320,8 @@ def window():
             splash.events.loaded.wait(10)
             on_ui(splash, centre)
             splash.show()
-            splash.evaluate_js('go()')
+            try: splash.evaluate_js('go()')
+            except Exception as e: print('Opening screen:', e)
             start = time.monotonic()
             time.sleep(3.9)  # then get the software ready while the line finishes
             win.events.loaded.wait(15)
