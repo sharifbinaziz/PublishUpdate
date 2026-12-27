@@ -208,7 +208,22 @@ def window():
     def win_min(): win.minimize()
     def win_max(): return toggle()
     def win_close(): win.destroy()
-    win.expose(win_min, win_max, win_close)
+    def win_print(height):  # receipt straight to the Windows default printer, no print window
+        try:
+            from System import Func, Type
+            f, job = win.native, []
+            def send():
+                core = f.browser.webview.CoreWebView2
+                s = core.Environment.CreatePrintSettings()
+                s.PageWidth, s.PageHeight = 80 / 25.4, float(height)  # 80 mm roll, inches
+                s.MarginTop = s.MarginBottom = s.MarginLeft = s.MarginRight = 0
+                job.append(core.PrintAsync(s))
+            f.Invoke(Func[Type](send))
+            return bool(job[0].Wait(30000)) and int(job[0].Result) == 0
+        except Exception as e:
+            print('Direct print:', e)
+            return False
+    win.expose(win_min, win_max, win_close, win_print)
     win.events.shown += lambda: big[0] or toggle()
     webview.start(gui='edgechromium')  # returns when the window is closed
 

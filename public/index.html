@@ -361,4 +361,16 @@ document.addEventListener('click',e=>{
   if(m)MENUS[m.dataset.m][m.dataset.i][1]();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+// P = print the receipt at once, without the print window
+let printing=false;
+document.addEventListener('keydown',async e=>{
+  if(e.code!=='KeyP'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||printing)return;
+  if(e.target.matches('textarea,input:not([type=number]):not([type=date])')||document.querySelector('dialog[open]'))return;
+  const r=document.querySelector('#view .receipt');if(!r||!printBtn())return;
+  e.preventDefault();
+  const api=window.pywebview?.api;if(!api?.win_print)return print();
+  printing=true;onbeforeprint();
+  const mm=Math.max(100,90+r.querySelectorAll('tr').length*8); // paper length for this receipt
+  try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
+});
 </script>
