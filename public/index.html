@@ -354,6 +354,20 @@ document.oninput=e=>{
 // new order: search, Enter, amount, Enter
 const commit=i=>{if(i.value==='')return;items[i.dataset.c]=+i.value;i.value='';side()};
 const toSearch=()=>{const f=$('find');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus()};
+// numpad types numbers even when Num Lock is off (it would otherwise move the cursor)
+let pad=null;
+addEventListener('keydown',e=>{
+  pad=null;
+  const m=/^Numpad(\d|Decimal)$/.exec(e.code);
+  if(!m||e.key.length===1||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  const ch=m[1]==='Decimal'?'.':m[1];
+  e.preventDefault();Object.defineProperty(e,'key',{value:ch}); // the shortcuts below see a number
+  pad={ch,dialog:document.querySelector('dialog[open]')};
+},true);
+addEventListener('keydown',()=>{ // runs last, after search has taken the focus
+  if(!pad||(pad.dialog&&!pad.dialog.open))return;
+  if(document.activeElement.matches('input:not([type=date])'))document.execCommand('insertText',false,pad.ch);
+});
 document.onkeydown=e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){
     e.preventDefault(); // Ctrl+S saves the order or the product
