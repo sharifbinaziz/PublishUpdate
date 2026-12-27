@@ -44,7 +44,7 @@ dialog{border:0;border-radius:28px;padding:24px;box-shadow:0 20px 60px #0004}
 .top,nav,.head,.printlogo,#msg,#view>:not(.receipt){display:none!important}
 html,body{background:#fff!important;color:#000;margin:0}.wrap,main{display:block;margin:0;padding:0}.in{animation:none}
 .receipt{display:block;width:72mm;margin:0 auto;padding:3mm 1mm;font-family:'Kalpurush','Nirmala UI',sans-serif;font-size:15px;line-height:1.45;font-weight:700}
-.receipt p{margin:0;text-align:center}.receipt img{display:block;width:30mm;margin:0 auto 2mm}
+.receipt p{margin:0;text-align:center}.receipt img{display:block;width:20mm;margin:0 auto 2mm}
 .receipt .line{display:flex;justify-content:space-between;gap:6px;border-top:1px dashed #000;margin-top:5px;padding-top:5px}
 .receipt table{width:100%;margin-top:5px;border-top:1px dashed #000;border-bottom:3px double #000}
 .receipt td,.receipt th{border:0;padding:2px 0;vertical-align:top;font-weight:700}
@@ -147,7 +147,7 @@ document.fonts.load('15px Kalpurush'); // load the receipt font before the first
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
-const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রসিদ',prods:'পণ্য'};
+const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রিসিপ্ট',prods:'পণ্য'};
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={cal:svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'),shop:svg('M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6'),box:svg('M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'),trash:svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),print:svg('M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z'),undo:svg('M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12'),x:svg('M6 6l12 12M18 6L6 18'),lock:svg('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'),check:svg('M5 12l5 5 9-10')};
 const bn=n=>Number(n).toLocaleString('bn-BD',{useGrouping:false}),U={piece:'পিস',kg:'কেজি',pack:'প্যাকেট',litre:'লিটার'};
@@ -191,7 +191,7 @@ function fill(){
   const total=sumTk?bn(+sumTk.toFixed(2)):'';
   $('mtotal').textContent=total;
   $('memo').innerHTML=`<img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
-<div class="line"><span>${new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span><span>শোরুম রসিদ</span></div><p style="font-size:20px">রসিদ নং: ${memoNo?bn(memoNo):'—'}</p><p>শোরুম: ${B[branch-1]}<br>তারিখ: ${dmy($('date').value)}</p>
+<div class="line"><span>${new Date().toLocaleString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:20px">রিসিপ্ট নং: ${memoNo?bn(memoNo):'—'}</p><p>শোরুম: ${B[branch-1]}<br>তারিখ: ${dmy($('date').value)}</p>
 <table><tr><th>পণ্য<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}</table>
 <div class="line total" style="border:0"><span>মোট টাকা</span><span>৳${total||bn(0)}</span></div><p class="end">ধন্যবাদ!</p>`;
 }
@@ -208,9 +208,9 @@ function saveOrder(no){
   if(saving)return;
   if(!no&&!Object.values(items).some(q=>q>0))return toast('আগে পরিমাণ দিন।',false);
   saving=true;
-  send('order',{date:$('date').value,branch,no,items},no?`রসিদ নং ${bn(no)} বদলাতে পাসওয়ার্ড দিন`:undefined,j=>{
+  send('order',{date:$('date').value,branch,no,items},no?`রিসিপ্ট নং ${bn(no)} বদলাতে পাসওয়ার্ড দিন`:undefined,j=>{
     const empty=!Object.values(items).some(q=>q>0);cur=0;memoNo=empty?0:j.no;listNo=empty?-1:j.no;
-    return empty?`রসিদ নং ${bn(j.no)} বাতিল হয়েছে।`:`রসিদ নং ${bn(j.no)} সেভ হয়েছে।`;
+    return empty?`রিসিপ্ট নং ${bn(j.no)} বাতিল হয়েছে।`:`রিসিপ্ট নং ${bn(j.no)} সেভ হয়েছে।`;
   }).then(()=>$('find')?.focus()).finally(()=>saving=false);
 }
 let toastTimer;
@@ -229,10 +229,10 @@ function ask(warn='বদলাতে বা মুছতে পাসওয়�
 }
 // Ctrl+Shift+S: choose the branch to save this order to (click, or press 1-6)
 function saveTo(){
-  if(cur)return toast(`এটি পুরোনো রসিদ নং ${bn(cur)}। “রসিদ আপডেট” বোতাম চাপুন।`,false);
+  if(cur)return toast(`এটি পুরোনো রিসিপ্ট নং ${bn(cur)}। “রিসিপ্ট আপডেট” বোতাম চাপুন।`,false);
   if(!Object.values(items).some(q=>q>0))return toast('আগে পরিমাণ দিন।',false);
   const d=document.createElement('dialog');
-  d.innerHTML=`<form method="dialog"><p>কোন শাখায় সেভ করবেন?</p>${B.map((n,i)=>`<button class="btn pick" value="${i+1}">${bn(i+1)}. ${n}${slipNos(i+1).length?` (রসিদ ${bn(slipNos(i+1).length)} টি)`:''}</button>`).join('')}<button class="btn pick" value="">বাতিল</button></form>`;
+  d.innerHTML=`<form method="dialog"><p>কোন শাখায় সেভ করবেন?</p>${B.map((n,i)=>`<button class="btn pick" value="${i+1}">${bn(i+1)}. ${n}${slipNos(i+1).length?` (রিসিপ্ট ${bn(slipNos(i+1).length)} টি)`:''}</button>`).join('')}<button class="btn pick" value="">বাতিল</button></form>`;
   d.onkeydown=e=>{const n='123456'.indexOf(e.key);if(e.key.length===1&&n>=0){e.preventDefault();d.close(String(n+1))}};
   d.onclose=()=>{const n=+d.returnValue;d.remove();if(!n)return;branch=n;show();saveOrder(0)};
   document.body.append(d);d.showModal();
@@ -303,8 +303,8 @@ function show(){
       table(['পণ্য','দাম / একক',...B,'মোট পরিমাণ','মোট টাকা'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])} ${unit(p.code)}</strong><td>${p.price!=null?'৳'+bn(money(t.filter(o=>o.code===p.code))):'—'}`,10).concat(t.length?`<tr><th colspan="9">মোট<th>৳${bn(money(t))}`:[]))+
       `<div class="bar" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-reset="1" style="color:#c4242b">${IC.trash} পুরো সফটওয়্যার রিসেট</button></div>`;
   }
-  if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">${cur?`রসিদ নং ${bn(cur)} আপডেট করুন`:'অর্ডার সেভ করুন'}</button></div>`+
-    `<div class="card slipbar${cur?' old':''}"><b>${cur?`পুরোনো রসিদ নং ${bn(cur)} বদলাচ্ছেন`:`নতুন অর্ডার — রসিদ নং ${bn(data.next||1)}`}</b><div class="bar"><span>${B[branch-1]}-এর এই দিনের রসিদ:</span>${slipNos().map(n=>`<button class="btn${n===cur?' main':''}" data-slip="${n}">রসিদ ${bn(n)}</button>`).join('')||'<span>এখনো নেই</span>'}<button class="btn${cur?'':' main'}" data-slip="0">+ নতুন অর্ডার</button></div><small>${cur?'পরিমাণ বদলে “আপডেট” চাপুন। বাদ দিতে পরিমাণে ০ দিন।':'একই শোরুম থেকে আবার অর্ডার এলে নতুন রসিদ হিসেবে সেভ হবে। পুরোনোটা বদলাতে তার বোতাম চাপুন।'}</small></div>`+
+  if(page==='order')h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">${cur?`রিসিপ্ট নং ${bn(cur)} আপডেট করুন`:'অর্ডার সেভ করুন'}</button></div>`+
+    `<div class="card slipbar${cur?' old':''}"><b>${cur?`পুরোনো রিসিপ্ট নং ${bn(cur)} বদলাচ্ছেন`:`নতুন অর্ডার — রিসিপ্ট নং ${bn(data.next||1)}`}</b><div class="bar"><span>${B[branch-1]}-এর এই দিনের রিসিপ্ট:</span>${slipNos().map(n=>`<button class="btn${n===cur?' main':''}" data-slip="${n}">রিসিপ্ট নং ${bn(n)}</button>`).join('')||'<span>এখনো নেই</span>'}<button class="btn${cur?'':' main'}" data-slip="0">+ নতুন অর্ডার</button></div><small>${cur?'পরিমাণ বদলে “আপডেট” চাপুন। বাদ দিতে পরিমাণে ০ দিন।':'একই শোরুম থেকে আবার অর্ডার এলে নতুন রিসিপ্ট হিসেবে সেভ হবে। পুরোনোটা বদলাতে তার বোতাম চাপুন।'}</small></div>`+
     table(['পণ্য','দাম / একক','পরিমাণ'],grouped(P,p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+' '+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`,3))+'</div><aside id="side"></aside></div>';
   if(page==='list'){
     // factory slip: one receipt (-1 = latest), or 0 for the whole day together
@@ -312,18 +312,18 @@ function show(){
     if(listNo&&!nos.includes(listNo))listNo=nos.at(-1)||0;
     const one=day.filter(s=>s.no===listNo),part=listNo?sum(one,'code'):total,shop=no=>B[day.find(s=>s.no===no).branch-1];
     h=`<div class="receipt"><img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
-<div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p style="font-size:20px">${listNo?`রসিদ নং: ${bn(listNo)}`:'সব রসিদের মোট'}</p><p>${listNo?`শোরুম: ${shop(listNo)}<br>`:''}অর্ডারের তারিখ: ${dmy($('date').value)}</p>
+<div class="line"><span id="ptime"></span><span>কারখানার অর্ডার</span></div><p style="font-size:20px">${listNo?`রিসিপ্ট নং: ${bn(listNo)}`:'সব রিসিপ্টের মোট'}</p><p>${listNo?`শোরুম: ${shop(listNo)}<br>`:''}অর্ডারের তারিখ: ${dmy($('date').value)}</p>
 <table><tr><th>পণ্য<th>পরিমাণ</tr>${P.filter(p=>part[p.code]).map(p=>`<tr><td>${esc(p.bn||p.en)}<td>${bn(part[p.code])} ${unit(p.code)}`).join('')}</table>
-<div class="line total" style="border:0"><span>মোট পণ্য</span><span>${bn(Object.keys(part).length)} টি</span></div><p class="end">ধন্যবাদ!</p></div><div class="bar"><select id="fslip">${nos.map(n=>`<option value="${n}" ${n===listNo?'selected':''}>রসিদ নং ${bn(n)} — ${shop(n)}</option>`).join('')}<option value="0" ${listNo?'':'selected'}>সব রসিদ একসাথে (মোট)</option></select><button class="btn main" onclick="print()">`+IC.print+' কারখানার জন্য প্রিন্ট</button></div>'+
+<div class="line total" style="border:0"><span>মোট পণ্য</span><span>${bn(Object.keys(part).length)} টি</span></div><p class="end">ধন্যবাদ!</p></div><div class="bar"><select id="fslip">${nos.map(n=>`<option value="${n}" ${n===listNo?'selected':''}>রিসিপ্ট নং ${bn(n)} — ${shop(n)}</option>`).join('')}<option value="0" ${listNo?'':'selected'}>সব রিসিপ্ট একসাথে (মোট)</option></select><button class="btn main" onclick="print()">`+IC.print+' কারখানার জন্য প্রিন্ট</button></div>'+
     table(['পণ্য','দাম / একক',...B,'মোট'],grouped(P.filter(p=>total[p.code]),p=>`<tr><td>${name(p.code)}<td>${price(p.code)}`+B.map((_,i)=>`<td>${(q=>q?bn(q):'')(t.find(o=>o.code===p.code&&o.branch===i+1)?.qty)}`).join('')+`<td><strong>${bn(total[p.code])}</strong>`,B.length+3));
   }
   if(page==='memo'){
     const nos=slipNos();if(!nos.includes(memoNo))memoNo=nos.at(-1)||0;
     const rows=memoRows();
-    h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><select id="slip">${nos.map(n=>`<option value="${n}" ${n===memoNo?'selected':''}>রসিদ নং ${bn(n)}</option>`).join('')||'<option value="0">রসিদ নেই</option>'}</select><button class="btn main" onclick="print()">${IC.print} রসিদ প্রিন্ট</button>${ordered().length>rows.length?'<button class="btn" data-undo="1">${IC.undo} বাদ দেওয়া পণ্য ফেরত আনুন</button>':''}</div>`+
+    h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><select id="slip">${nos.map(n=>`<option value="${n}" ${n===memoNo?'selected':''}>রিসিপ্ট নং ${bn(n)}</option>`).join('')||'<option value="0">রিসিপ্ট নেই</option>'}</select><button class="btn main" onclick="print()">${IC.print} রিসিপ্ট প্রিন্ট</button>${ordered().length>rows.length?'<button class="btn" data-undo="1">${IC.undo} বাদ দেওয়া পণ্য ফেরত আনুন</button>':''}</div>`+
     table(['সংখ্যা','বিবরণ','পরিমাণ','দর','টাকা',''],rows.map((r,i)=>`<tr><td>${no(i)}<td>${esc(r.n)}<td><input autocomplete="off" type="number" min="0" step="any" data-mq="${i}" value="${r.q}"><td>${r.r!==''?bn(r.r):'—'}<td id="amt${i}"><td><button class="btn" data-mx="${i}">${IC.x} বাদ দিন</button>`).concat('<tr><th colspan="4">মোট<th id="mtotal"><th>'))+'<div class="receipt memo" id="memo"></div>';
   }
-  if(page==='prods')h=`<div class="bar"><input autocomplete="off" id="code" type="number" placeholder="কোড"><input autocomplete="off" id="bn" placeholder="বাংলা নাম"><input autocomplete="off" id="en" placeholder="ইংরেজি নাম (রসিদের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input autocomplete="off" id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
+  if(page==='prods')h=`<div class="bar"><input autocomplete="off" id="code" type="number" placeholder="কোড"><input autocomplete="off" id="bn" placeholder="বাংলা নাম"><input autocomplete="off" id="en" placeholder="ইংরেজি নাম (রিসিপ্টের জন্য)"><select id="unit"><option value="piece">পিস<option value="kg">কেজি<option value="pack">প্যাকেট<option value="litre">লিটার</select><input autocomplete="off" id="price" type="number" min="0" step="any" placeholder="দাম (টাকা)"><select id="cat">${CATS.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select><button class="btn main" id="addp">পণ্য সেভ করুন</button></div>`+
     table(['পণ্য','দাম / একক',''],grouped(P,p=>`<tr><td>${name(p.code)}<td>${price(p.code)}<td><button class="btn" data-pe="${p.code}">বদলান</button> <button class="btn" data-pd="${p.code}">মুছুন</button>`,3));
   $('view').innerHTML=h;
   if(page==='memo')fill();
@@ -331,7 +331,7 @@ function show(){
 }
 function side(){
   const list=P.filter(p=>items[p.code]>0);
-  $('side').innerHTML=table([`অর্ডার চার্ট · রসিদ ${bn(cur||data.next||1)}`,'পরিমাণ'],list.map(p=>`<tr><td>${name(p.code)}<td>${bn(items[p.code])} ${unit(p.code)}`).concat(list.length?`<tr><th>মোট পণ্য<th>${bn(list.length)} টি`:[]));
+  $('side').innerHTML=table([`অর্ডার চার্ট · রিসিপ্ট নং ${bn(cur||data.next||1)}`,'পরিমাণ'],list.map(p=>`<tr><td>${name(p.code)}<td>${bn(items[p.code])} ${unit(p.code)}`).concat(list.length?`<tr><th>মোট পণ্য<th>${bn(list.length)} টি`:[]));
 }
 document.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,date=$('date').value;
@@ -439,7 +439,7 @@ document.addEventListener('keydown',async e=>{
   e.preventDefault();
   const api=window.pywebview?.api;if(!api?.win_print)return print();
   printing=true;onbeforeprint();
-  const mm=Math.max(100,90+r.querySelectorAll('tr').length*8); // paper length for this receipt
+  const mm=Math.max(100,83+r.querySelectorAll('tr').length*8); // paper length for this receipt
   try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
 });
 </script>
