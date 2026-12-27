@@ -430,6 +430,13 @@ def window():
         f.MaximizedBounds = Rectangle(a.X - m.X, a.Y - m.Y, a.Width, a.Height)
         f.WindowState = FormWindowState.Maximized
         big[0] = True
+    def like_windows():  # a frameless window loses normal minimise and taskbar clicks; give them back
+        import ctypes
+        u = ctypes.windll.user32
+        u.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        u.SetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long]
+        h = win.native.Handle.ToInt64()
+        u.SetWindowLongW(h, -16, ctypes.c_long(u.GetWindowLongW(h, -16) | 0x20000 | 0x80000).value)  # minimise box, window menu
     def opacity(w, v):
         def job(): w.native.Opacity = v
         on_ui(w, job)
@@ -458,6 +465,7 @@ def window():
             finally:
                 win.show()
                 opacity(win, 1)
+                on_ui(win, like_windows)
     webview.start(open_main, gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
