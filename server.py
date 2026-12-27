@@ -186,7 +186,30 @@ if os.name == 'nt' and not os.environ.get('BBF_PORT'):
 
 def window():
     threading.Thread(target=taskbar_icon).start()
-    webview.create_window(TITLE, URL, width=1366, height=768, maximized=True, text_select=True)
+    # no Windows title bar: the menu bar inside the page is the only header
+    win = webview.create_window(TITLE, URL, width=1366, height=768, text_select=True, frameless=True, easy_drag=False)
+    big = [False]
+    def toggle():
+        if big[0]: win.restore()
+        else:
+            try:  # without this a frameless window covers the taskbar when maximized
+                from System import Func, Type
+                from System.Drawing import Rectangle
+                from System.Windows.Forms import Screen
+                f = win.native
+                def fit():
+                    s = Screen.FromControl(f); a, m = s.WorkingArea, s.Bounds
+                    f.MaximizedBounds = Rectangle(a.X - m.X, a.Y - m.Y, a.Width, a.Height)
+                f.Invoke(Func[Type](fit))
+            except Exception as e: print('Maximize area:', e)
+            win.maximize()
+        big[0] = not big[0]
+        return big[0]
+    def win_min(): win.minimize()
+    def win_max(): return toggle()
+    def win_close(): win.destroy()
+    win.expose(win_min, win_max, win_close)
+    win.events.shown += lambda: big[0] or toggle()
     webview.start(gui='edgechromium')  # returns when the window is closed
 
 def focus():  # opened twice: bring the first window forward
