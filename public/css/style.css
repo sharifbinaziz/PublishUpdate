@@ -136,9 +136,9 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 #report .n{text-align:right}
 }
 /* Rongta RP328: 80 mm paper, 72 mm printed. Kalpurush has no bold face, so a thin outline thickens it; large and pure black */
-@media print{.receipt,.receipt *{color:#000}.receipt{font-family:'Kalpurush','Nirmala UI',sans-serif!important;font-size:20px;line-height:1.4;-webkit-text-stroke:.45px #000;font-synthesis:none}
+@media print{.receipt,.receipt *{color:#000}.receipt{font-family:'Kalpurush','Nirmala UI',sans-serif!important;font-size:20px;line-height:1.4;-webkit-text-stroke:1.05px #000;font-synthesis:none}
 .receipt,.receipt td,.receipt th{font-weight:600}.receipt img{width:28mm}.receipt p{font-weight:700}
 .receipt .line{font-size:14px;font-weight:700;white-space:nowrap;border-top-width:2px}.receipt table{border-top:2px dashed #000}.receipt th{border-bottom:2px dashed #000;font-weight:800}
 .receipt td{padding:3px 0}.receipt tr:nth-child(2n+3) .lead:not(.q)::after,.receipt tr:nth-child(2n+3) .lead.q::before{border-top-width:2px}
 .receipt .lead .u{width:3.1em;text-align:left;flex:none}
-.receipt.memo{font-size:17px}.receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){padding-left:6px}.receipt .total{font-size:22px;font-weight:800}.receipt .credit{font:700 11px Arial,sans-serif;color:#000;-webkit-text-stroke:0}}
+.receipt.memo{font-size:17px}.receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){padding-left:6px}.receipt .total{font-size:22px;font-weight:800}.receipt .credit{font:700 11px Arial,sans-serif;color:#000;-webkit-text-stroke:.3px #000}}
