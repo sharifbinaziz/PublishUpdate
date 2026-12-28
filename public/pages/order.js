@@ -4,7 +4,7 @@ function saveOrder(no){
   if(!no&&!Object.values(items).some(q=>q>0))return toast('আগে পরিমাণ দিন।',false);
   saving=true;const key0=draftKey();
   send('order',{date:$('date').value,branch,no,items:Object.fromEntries(inOrder().map(c=>[' '+c,items[c]]))},no?`রিসিপ্ট নং ${bn(no)} বদলাতে পাসওয়ার্ড দিন`:undefined,j=>{
-    drafts.delete(key0);seqs.delete(key0);
+    drafts.delete(key0);seqs.delete(key0);if(no)forgetTyped(key0+'|');
     const empty=!Object.values(items).some(q=>q>0);cur=0;memoNo=empty?0:j.no;listNo=empty?-1:j.no;listBr=empty?-1:branch;
     return empty?`রিসিপ্ট নং ${bn(j.bno)} বাতিল হয়েছে।`:`রিসিপ্ট নং ${bn(j.bno)} সেভ হয়েছে।`;
   }).then(()=>$('find')?.focus()).finally(()=>saving=false);

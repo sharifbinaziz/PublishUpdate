@@ -37,11 +37,12 @@ addEventListener('keydown',()=>{ // runs last, after search has taken the focus
   if(!pad||(pad.dialog&&!pad.dialog.open))return;
   if(document.activeElement.matches('input:not([type=date])'))document.execCommand('insertText',false,pad.ch);
 });
+const SAVE_ID={order:'save',prods:'addp',memo:'msave'};
 document.onkeydown=e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){
     e.preventDefault(); // Ctrl+S saves the order or the product
     if(e.shiftKey){if(page==='order'&&!e.repeat&&!document.querySelector('dialog[open]')){const t=document.activeElement;if(t.dataset.c)commit(t);saveTo()}return}
-    const b=$(page==='order'?'save':page==='prods'?'addp':'');
+    const b=$(SAVE_ID[page]);
     if(b&&!e.repeat&&!document.querySelector('dialog[open]')){const t=document.activeElement;if(t.dataset.c)commit(t);b.click()}
     return;
   }
@@ -74,7 +75,7 @@ function help(){
 }
 const onOrder=()=>page==='order';
 const MENUS={
-  File:[['নতুন অর্ডার',()=>go('order')],['সেভ',()=>$(onOrder()?'save':'addp').click(),'Ctrl+S',()=>onOrder()||page==='prods'],['শাখা বেছে সেভ',()=>saveTo(),'Ctrl+Shift+S',onOrder],['প্রিন্ট',()=>printBtn().click(),'',printBtn]],
+  File:[['নতুন অর্ডার',()=>go('order')],['সেভ',()=>$(SAVE_ID[page]).click(),'Ctrl+S',()=>$(SAVE_ID[page])&&!$(SAVE_ID[page]).disabled],['শাখা বেছে সেভ',()=>saveTo(),'Ctrl+Shift+S',onOrder],['প্রিন্ট',()=>printBtn().click(),'',printBtn]],
   Edit:[['পণ্য খুঁজুন',()=>{go('order');toSearch()}],['নতুন পণ্য যোগ',()=>{go('prods');$('code').focus()}]],
   View:[...Object.entries(PAGES).map(([k,v])=>[v,()=>go(k)]),['ফুল স্ক্রিন',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()]],
   Help:[['কিবোর্ড শর্টকাট',help]]};

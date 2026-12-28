@@ -47,10 +47,12 @@ const CREDIT='<p class="credit">Powered by Shadman · sharifbinaziz.web.app</p>'
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
 async function send(path,body,warn,done){
   const go=pass=>fetch('/api/'+path,{method:'POST',headers:pass?{'x-pass':encodeURIComponent(pass)}:{},body:JSON.stringify(body)});
+  try{
   let r=await go();
   if(r.status===401){const pass=await ask(warn);if(pass===null)return;r=await go(pass)}
   const text=r.ok?(done?done(await r.json()):'হয়ে গেছে।'):r.status===401?'পাসওয়ার্ড ভুল। কিছু বদলানো হয়নি।':'সেভ হয়নি। তথ্য ঠিক আছে কিনা দেখুন।';
   if(r.ok)await load();toast(text,r.ok);
+  }catch{toast('সেভ হয়নি। সফটওয়্যারটি চালু আছে কিনা দেখুন।',false)}
 }
 let toastTimer;
 function toast(text,ok){
