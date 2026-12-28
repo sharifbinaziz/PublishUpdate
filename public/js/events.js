@@ -1,0 +1,114 @@
+document.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,date=$('date').value;
+  if(d.go){page=d.go;show();if(page==='order')$('find').focus()}
+  if(d.reset)send('reset',{},'সব অর্ডার, নতুন পণ্য ও বদলানো দাম মুছে যাবে। রিসেট করতে পাসওয়ার্ড দিন');
+  if(d.cm)setQty(d.cm,items[d.cm]-1);
+  if(d.cp)setQty(d.cp,items[d.cp]+1);
+  if(d.cx)setQty(d.cx,0);
+  if(d.mx){removed.add(key(memoRows()[d.mx]));show()}
+  if(d.undo){ordered().forEach(r=>removed.delete(key(r)));show()}
+  if(b.id==='save')saveOrder(cur);
+  if(b.id==='msave')saveMemo();
+  if(d.slip!==undefined){cur=+d.slip;pick();show();$('find').focus()}
+  if(d.pe){const p=CUR.find(p=>p.code==d.pe);for(const k of['code','bn','en','unit','price','cat'])$(k).value=p[k]??'';scrollTo(0,0)}
+  if(d.pd)send('product',{...CUR.find(p=>p.code==d.pd),deleted:1,keep:CUR});
+  if(b.id==='addp')send('product',{code:+$('code').value,bn:$('bn').value,en:$('en').value,unit:$('unit').value,price:$('price').value,cat:+$('cat').value,keep:CUR});
+};
+document.oninput=e=>{
+  const m=e.target.dataset.mq;
+  if(m!==undefined){typed[key(memoRows()[m])]=e.target.value===''?'':+e.target.value;fill()}
+  if(e.target.id==='find')search(e.target.value);
+  if(e.target.id==='find')document.querySelectorAll('.cat').forEach(c=>{let r=c.nextElementSibling;while(r&&!r.classList.contains('cat')&&r.hidden)r=r.nextElementSibling;c.hidden=!r||r.classList.contains('cat')});
+};
+// new order: search, Enter, amount, Enter
+const commit=i=>{if(i.value==='')return;items[i.dataset.c]=+i.value;drafts.set(draftKey(),{...items});i.value='';side()};
+const toSearch=()=>{const f=$('find');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus({preventScroll:true})};
+// numpad types numbers even when Num Lock is off (it would otherwise move the cursor)
+let pad=null;
+addEventListener('keydown',e=>{
+  pad=null;
+  const m=/^Numpad(\d|Decimal)$/.exec(e.code);
+  if(!m||e.key.length===1||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  const ch=m[1]==='Decimal'?'.':m[1];
+  e.preventDefault();Object.defineProperty(e,'key',{value:ch}); // the shortcuts below see a number
+  pad={ch,dialog:document.querySelector('dialog[open]')};
+},true);
+addEventListener('keydown',()=>{ // runs last, after search has taken the focus
+  if(!pad||(pad.dialog&&!pad.dialog.open))return;
+  if(document.activeElement.matches('input:not([type=date])'))document.execCommand('insertText',false,pad.ch);
+});
+document.onkeydown=e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){
+    e.preventDefault(); // Ctrl+S saves the order or the product
+    if(e.shiftKey){if(page==='order'&&!e.repeat&&!document.querySelector('dialog[open]')){const t=document.activeElement;if(t.dataset.c)commit(t);saveTo()}return}
+    const b=$(page==='order'?'save':page==='prods'?'addp':'');
+    if(b&&!e.repeat&&!document.querySelector('dialog[open]')){const t=document.activeElement;if(t.dataset.c)commit(t);b.click()}
+    return;
+  }
+  if(page!=='order'||!$('find')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const t=e.target;
+  if(e.key==='Enter'){
+    if(t.dataset.c){ // stay where you are: keep this row at the same place on screen
+      e.preventDefault();const y=t.getBoundingClientRect().top;commit(t);toSearch();scrollBy({top:t.getBoundingClientRect().top-y,behavior:'instant'})}
+    else if(t.id==='find'){
+      e.preventDefault();
+      const q=t.value.trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));if(!q)return;
+      const rows=[...document.querySelectorAll('#view .row')].filter(r=>!r.hidden);
+      const r=rows.find(r=>r.dataset.s.split(' ')[0]===q)||rows.sort((a,b)=>a.dataset.score-b.dataset.score)[0];
+      if(r){const i=r.querySelector('input');i.focus({preventScroll:true});i.scrollIntoView({block:'center'})}
+    }
+    return;
+  }
+  // typing anywhere else goes to search; an amount box keeps numbers
+  if(e.key.length===1&&e.key!==' '&&t.id!=='find'&&!(t.dataset.c&&/[\d.]/.test(e.key)))toSearch();
+};
+document.onchange=e=>{if(e.target.dataset.c)commit(e.target);if(e.target.id==='br'){branch=+e.target.value;cur=memoNo=0;pick();show()}if(e.target.id==='slip'){memoNo=+e.target.value;show()}if(e.target.id==='fbr'){listBr=+e.target.value;listNo=-1;show()}if(e.target.id==='fslip'){listNo=+e.target.value;show()}if(e.target.id==='date'){cur=memoNo=0;listNo=listBr=-1;load()}};
+const tick=()=>$('clock').textContent=new Date().toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).toUpperCase();tick();setInterval(tick,1000);
+// menu row: File, Edit, View, Help
+const go=k=>document.querySelector(`#menu [data-go="${k}"]`).click();
+const printBtn=()=>document.querySelector('#view button[onclick="print()"]');
+function help(){
+  const d=document.createElement('dialog');
+  d.innerHTML='<form method="dialog"><p>Enter: পণ্য বাছাই ও পরিমাণ যোগ<br>Ctrl+S: সেভ<br>Ctrl+Shift+S: শাখা বেছে সেভ</p><button class="btn main">ঠিক আছে</button></form>';
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+}
+const onOrder=()=>page==='order';
+const MENUS={
+  File:[['নতুন অর্ডার',()=>go('order')],['সেভ',()=>$(onOrder()?'save':'addp').click(),'Ctrl+S',()=>onOrder()||page==='prods'],['শাখা বেছে সেভ',()=>saveTo(),'Ctrl+Shift+S',onOrder],['প্রিন্ট',()=>printBtn().click(),'',printBtn]],
+  Edit:[['পণ্য খুঁজুন',()=>{go('order');toSearch()}],['নতুন পণ্য যোগ',()=>{go('prods');$('code').focus()}]],
+  View:[...Object.entries(PAGES).map(([k,v])=>[v,()=>go(k)]),['ফুল স্ক্রিন',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()]],
+  Help:[['কিবোর্ড শর্টকাট',help]]};
+$('mbar').innerHTML=Object.entries(MENUS).map(([m,list])=>`<div><button data-top>${m}</button><ul>${list.map((x,i)=>`<li><button data-m="${m}" data-i="${i}">${x[0]}<small>${x[2]||''}</small></button>`).join('')}</ul></div>`).join('');
+// desktop window: title, menus and window buttons share this one bar
+addEventListener('pywebviewready',()=>{
+  const api=window.pywebview.api,bar=$('mbar');if(!api.win_close||bar.querySelector('.wc'))return;
+  bar.insertAdjacentHTML('afterbegin','<span class="wt pywebview-drag-region"><img src="icon-192.png" alt="">BBF Supply Chain Management</span>');
+  bar.insertAdjacentHTML('beforeend','<span class="wd pywebview-drag-region"></span><span class="wc"><button title="Minimize">–</button><button title="Maximize">❐</button><button title="Close">✕</button></span>');
+  const [min,max,close]=bar.querySelectorAll('.wc button'),drag=bar.querySelectorAll('.wt,.wd');
+  const size=async()=>{const big=await api.win_max();max.textContent=big?'❐':'□';drag.forEach(e=>e.classList.toggle('pywebview-drag-region',!big))};
+  min.onclick=()=>api.win_min();max.onclick=size;close.onclick=()=>api.win_close();
+  drag.forEach(e=>{e.classList.remove('pywebview-drag-region');e.ondblclick=size});
+});
+const closeMenus=()=>document.querySelectorAll('#mbar .open').forEach(e=>e.classList.remove('open'));
+const openMenu=box=>{closeMenus();box.classList.add('open');box.querySelectorAll('[data-m]').forEach(b=>{const t=MENUS[b.dataset.m][b.dataset.i][3];b.disabled=!!t&&!t()})};
+$('mbar').onmouseover=e=>{const t=e.target.closest('[data-top]');if(t&&document.querySelector('#mbar .open'))openMenu(t.parentNode)};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#mbar [data-top]'),m=e.target.closest('#mbar [data-m]');
+  if(t){t.parentNode.classList.contains('open')?closeMenus():openMenu(t.parentNode);return}
+  if(!e.target.closest('#mbar ul')||m)closeMenus();
+  if(m)MENUS[m.dataset.m][m.dataset.i][1]();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+// P = print the receipt at once, without the print window
+let printing=false;
+document.addEventListener('keydown',async e=>{
+  if(e.code!=='KeyP'||e.ctrlKey||e.altKey||e.metaKey||e.repeat||printing)return;
+  if(e.target.matches('textarea,input:not([type=number]):not([type=date])')||document.querySelector('dialog[open]'))return;
+  const r=document.querySelector('#view .receipt');if(!r||!printBtn())return;
+  e.preventDefault();
+  const api=window.pywebview?.api;if(!api?.win_print)return print();
+  printing=true;onbeforeprint();
+  const mm=Math.max(100,88+r.querySelectorAll('tr').length*8); // paper length for this receipt
+  try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
+});
+load();

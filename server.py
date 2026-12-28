@@ -3,14 +3,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
-if sys.stdout is None:  # runs without a black window, so messages go to a log file
-    try:
-        d = os.environ.get('BBF_DATA') or os.path.join(os.path.expanduser('~'), 'BagdadFactoryData')
-        os.makedirs(d, exist_ok=True)
-        p = os.path.join(d, 'log.txt')
-        mode = 'w' if os.path.exists(p) and os.path.getsize(p) > 200000 else 'a'
-        sys.stdout = sys.stderr = open(p, mode, encoding='utf-8', errors='replace', buffering=1)
-    except OSError: sys.stdout = sys.stderr = open(os.devnull, 'w')
+if sys.stdout is None: sys.stdout = sys.stderr = open(os.devnull, 'w')  # runs without a black window
 def taskbar_icon():
     # Windows shows Edge's logo for app windows, so give our window its own identity and icon
     try:
@@ -148,6 +141,8 @@ with c:  # receipts saved before this get their showroom number now
         c.execute('INSERT INTO slipbn VALUES(?,?,?,?)', (date, no, branch, next_bno(c, date, branch)))
 # What a product was called and cost on a date, kept from before it was changed or deleted
 c.execute('CREATE TABLE IF NOT EXISTS dayprod(date TEXT, code INTEGER, bn TEXT, en TEXT, unit TEXT, price REAL, cat INTEGER, PRIMARY KEY(date,code))')
+# Changes saved from the showroom receipt page, shown to the admin on the dashboard
+c.execute('CREATE TABLE IF NOT EXISTS memoedit(date TEXT, no INTEGER, branch INTEGER, updated TEXT, detail TEXT)')
 c.close(); latest()
 
 # ---- Google Drive sync: this computer's database is copied to the signed-in Google account ----
@@ -241,6 +236,7 @@ def grestore():
 
 class App(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=os.path.join(HERE, 'public'), **k)
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.css': 'text/css'}
     def log_message(self, *a): pass
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store'); super().end_headers()
@@ -265,8 +261,9 @@ class App(SimpleHTTPRequestHandler):
         c = connect()
         rows = lambda q, a=(): [dict(r) for r in c.execute(q, a)]
         out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products'),
-               'slips': rows('SELECT s.*,b.bno FROM slips s LEFT JOIN slipbn b ON b.date=s.date AND b.no=s.no WHERE s.date=?', (d,)),
+               'slips': rows('SELECT s.*,b.bno FROM slips s LEFT JOIN slipbn b ON b.date=s.date AND b.no=s.no WHERE s.date=? ORDER BY s.rowid', (d,)),
                'next': {b: next_bno(c, d, b) for b in range(1, 7)}}
+        out['edits'] = rows('SELECT e.*,b.bno FROM memoedit e LEFT JOIN slipbn b ON b.date=e.date AND b.no=e.no WHERE e.date=? ORDER BY e.rowid DESC', (d,))
         out['day'] = rows("SELECT * FROM dayprod WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d))
         c.close(); self.reply(out)
     def do_POST(self):
@@ -316,6 +313,11 @@ class App(SimpleHTTPRequestHandler):
                         elif not rows: raise ValueError
                         daily()
                         with c:
+                            if no and b.get('memo'):  # keep what was changed, old and new quantity
+                                old = {r['code']: r['qty'] for r in c.execute('SELECT code,qty FROM slips WHERE date=? AND no=?', (date, no))}
+                                new = {r[2]: r[3] for r in rows}
+                                diff = [[k, old.get(k, 0), new.get(k, 0)] for k in {**old, **new} if old.get(k, 0) != new.get(k, 0)]
+                                if diff: c.execute('INSERT INTO memoedit VALUES(?,?,?,?,?)', (date, no, branch, datetime.datetime.now().astimezone().isoformat(), json.dumps(diff)))
                             if no: c.execute('DELETE FROM slips WHERE date=? AND no=?', (date, no))
                             else:
                                 no = next_no(c, date)
@@ -334,6 +336,7 @@ class App(SimpleHTTPRequestHandler):
                             c.execute('DELETE FROM slips')
                             c.execute('DELETE FROM slipno')
                             c.execute('DELETE FROM slipbn')
+                            c.execute('DELETE FROM memoedit')
                             c.execute('DELETE FROM products')
                             c.execute('DELETE FROM dayprod')
                     else: return self.reply({}, 404)
@@ -482,22 +485,9 @@ def focus():  # opened twice: bring the first window forward
     import ctypes
     u = ctypes.WinDLL('user32'); u.FindWindowW.restype = ctypes.c_void_p
     u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]; u.SetForegroundWindow.argtypes = [ctypes.c_void_p]
-    u.IsWindowVisible.argtypes = [ctypes.c_void_p]
     h = u.FindWindowW(None, TITLE)
-    if not h or not u.IsWindowVisible(h): return False  # a stuck, unseen window does not count
-    u.ShowWindow(h, 9); u.SetForegroundWindow(h)
-    return True
-
-def watch():  # if our own window never appears, open the software in Edge instead
-    import ctypes
-    u = ctypes.WinDLL('user32'); u.FindWindowW.restype = ctypes.c_void_p
-    u.IsWindowVisible.argtypes = [ctypes.c_void_p]
-    for _ in range(25):
-        time.sleep(1)
-        h = u.FindWindowW(None, TITLE)
-        if h and u.IsWindowVisible(h): return
-    print('Own window did not appear, opening in Edge')
-    show(URL)
+    if h: u.ShowWindow(h, 9); u.SetForegroundWindow(h)
+    return bool(h)
 
 try: server = ThreadingHTTPServer((host, PORT), App)
 except OSError:
@@ -510,7 +500,6 @@ if webview:
         server.serve_forever()
         for w in list(webview.windows): w.destroy()  # asked to quit for an update
     t = threading.Thread(target=serve, daemon=True); t.start()
-    threading.Thread(target=watch, daemon=True).start()
     try: window(); server.shutdown()
     except Exception as e:
         print('Own window failed:', e); show(URL); t.join()
