@@ -135,3 +135,6 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 #report th,#report td{border:1px solid #b4cfba;padding:3px 5px;text-align:left;font-size:11px}#report tr{break-inside:avoid}
 #report .n{text-align:right}
 }
+/* Rongta RP328: 80 mm paper, 72 mm printed. Thermal heads lose thin and grey strokes, so print bigger, darker, pure black */
+@media print{.receipt,.receipt *{color:#000}.receipt{font-size:16px;-webkit-text-stroke:.25px #000;text-rendering:geometricPrecision}
+.receipt.memo{font-size:15px}.receipt .total{font-size:17px}.receipt .credit{font:700 10px Arial,sans-serif;color:#000;-webkit-text-stroke:0}}
