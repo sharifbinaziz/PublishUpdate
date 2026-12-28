@@ -17,7 +17,7 @@ function fill(){
   $('mtotal').textContent=total;
   const save=$('msave'),old=slipItems(memoNo);if(save)save.disabled=!ordered().some(r=>r.q!==''&&+r.q!==old[r.c]);
   $('memo').innerHTML=`<img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
-<div class="line"><span>${stamp()}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:20px">রিসিপ্ট নং: ${memoNo?bn(num(memoNo)):'—'}</p><p>শোরুম: ${B[branch-1]}</p>
+<div class="line"><span>${stamp()}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:25px">রিসিপ্ট নং: ${memoNo?bn(num(memoNo)):'—'}</p><p>শোরুম: ${B[branch-1]}</p>
 <table><tr><th>পণ্য<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}</table>
 <div class="line total" style="border:0"><span>মোট টাকা</span><span>৳${total||bn(0)}</span></div><p class="end">ধন্যবাদ!</p>${CREDIT}`;
 }

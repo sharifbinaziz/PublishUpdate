@@ -108,7 +108,9 @@ document.addEventListener('keydown',async e=>{
   e.preventDefault();
   const api=window.pywebview?.api;if(!api?.win_print)return print();
   printing=true;onbeforeprint();
-  const mm=Math.max(100,88+r.querySelectorAll('tr').length*8); // paper length for this receipt
+  // paper length for this receipt; a long name on the 4-column showroom receipt takes a second line
+  const wraps=r.classList.contains('memo')?[...r.querySelectorAll('td:first-child')].filter(td=>td.textContent.length>13).length:0;
+  const mm=Math.max(100,110+r.querySelectorAll('tr').length*9+wraps*8);
   try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
 });
 load();
