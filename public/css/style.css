@@ -135,6 +135,6 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 #report th,#report td{border:1px solid #b4cfba;padding:3px 5px;text-align:left;font-size:11px}#report tr{break-inside:avoid}
 #report .n{text-align:right}
 }
-/* Rongta RP328: 80 mm paper, 72 mm printed. Thermal heads lose thin and grey strokes, so print bigger, darker, pure black */
-@media print{.receipt,.receipt *{color:#000}.receipt{font-size:16px;-webkit-text-stroke:.25px #000;text-rendering:geometricPrecision}
-.receipt.memo{font-size:15px}.receipt .total{font-size:17px}.receipt .credit{font:700 10px Arial,sans-serif;color:#000;-webkit-text-stroke:0}}
+/* Rongta RP328: 80 mm paper, 72 mm printed. Thermal heads smear outlined or faked-bold Bangla, so print the plain letters, larger and pure black */
+@media print{.receipt,.receipt *{color:#000}.receipt,.receipt td,.receipt th{font-weight:400}.receipt{font-size:17px;line-height:1.4;-webkit-text-stroke:0;font-synthesis:none}
+.receipt .line{font-size:15px;white-space:nowrap}.receipt.memo{font-size:16px}.receipt .total{font-size:18px}.receipt .credit{font:400 11px Arial,sans-serif;color:#000}}
