@@ -309,7 +309,8 @@ class App(SimpleHTTPRequestHandler):
                         no = int(b.get('no') or 0)  # 0 means a new receipt
                         if no:
                             if not c.execute('SELECT 1 FROM slips WHERE date=? AND no=? AND branch=?', (date, no, branch)).fetchone(): raise ValueError
-                            if not allowed: return self.reply({}, 401)
+                            if b.get('memo') and not rows: raise ValueError  # this page can change a receipt, not empty it
+                            if not allowed and not b.get('memo'): return self.reply({}, 401)  # showroom receipt changes need no password; the dashboard lists them
                         elif not rows: raise ValueError
                         daily()
                         with c:
