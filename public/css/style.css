@@ -158,3 +158,4 @@ body:not(:has(#view .receipt)) #rsbtn{display:none}
 .receipt img+p{font-size:calc(18px / max(1,var(--rz,1)))}
 .receipt .line:not(.total){flex-wrap:wrap;border-top-width:var(--rline,2px)}
 .receipt table{border-top-width:var(--rline,2px)}.receipt th{border-bottom-width:var(--rline,2px)}}
+.receipt .lead::before,.receipt .lead::after{content:none!important}
