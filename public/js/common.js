@@ -1,4 +1,5 @@
 document.fonts.load('15px Kalpurush'); // load the receipt font before the first print
+document.fonts.load("15px 'DejaVu Sans'");document.fonts.load("bold 15px 'DejaVu Sans'");
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 // receipt date and time, 12-hour with AM/PM

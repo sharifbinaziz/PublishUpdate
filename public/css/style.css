@@ -142,3 +142,8 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 .receipt td{padding:3px 0}.receipt tr:nth-child(2n+3) .lead:not(.q)::after,.receipt tr:nth-child(2n+3) .lead.q::before{border-top-width:2px}
 .receipt .lead .u{width:3.1em;text-align:left;flex:none}
 .receipt.memo{font-size:21px}.receipt.memo td:not(:first-child),.receipt.memo th:not(:first-child){padding-left:6px}.receipt .total{font-size:28px;font-weight:800}.receipt .credit{font:700 11px Arial,sans-serif;color:#000;-webkit-text-stroke:0}}
+
+@font-face{font-family:'DejaVu Sans';src:url(../fonts/DejaVuSans.ttf)}
+@font-face{font-family:'DejaVu Sans';font-weight:600 900;src:url(../fonts/DejaVuSans-Bold.ttf)}
+/* receipts: DejaVu Sans; Kalpurush only for Bangla, which DejaVu Sans does not have */
+.receipt,.receipt *{font-family:'DejaVu Sans','Kalpurush',sans-serif!important}
