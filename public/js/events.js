@@ -108,9 +108,10 @@ document.addEventListener('keydown',async e=>{
   const r=document.querySelector('#view .receipt');if(!r||!printBtn())return;
   e.preventDefault();
   const api=window.pywebview?.api;if(!api?.win_print)return print();
+  onbeforeprint(); // refresh the receipt date
   printing=true;onbeforeprint();
   // paper length for this receipt; a long product name takes a second line
-  const memo=r.classList.contains('memo'),wraps=[...r.querySelectorAll('td:first-child')].filter(td=>td.textContent.length>11).length;
+  const memo=r.classList.contains('memo'),wraps=[...r.querySelectorAll('td.nm')].filter(td=>td.textContent.length>11).length;
   const z=Math.max(1,getComputedStyle(document.documentElement).getPropertyValue('--rz')||1),mm=Math.max(100,115+r.querySelectorAll('tr').length*(memo?10:11)+wraps*9)*z*z;
   try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
 });

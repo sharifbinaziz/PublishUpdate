@@ -8,19 +8,18 @@ const ordered=()=>{const o=slipItems(memoNo);
 const forgetTyped=prefix=>Object.keys(typed).filter(k=>k.startsWith(prefix)).forEach(k=>delete typed[k]);
 const memoRows=()=>ordered().filter(r=>!removed.has(key(r)));
 function fill(){
-  let sumTk=0;
+  let sumTk=0,sl=0;
   const lines=memoRows().map((r,i)=>{
     const a=r.q!==''&&r.r!==''?+(r.q*r.r).toFixed(2):0;sumTk+=a;
     $('amt'+i).textContent=a?bn(a):'';
-    return r.q?`<tr><td><div class="lead"><span>${esc(r.n)}</span></div><td><div class="lead q"><span>${bn(r.q)}</span></div><td>${r.r!==''?bn(r.r):''}<td>${a?bn(a):''}`:'';
+    return r.q?`<tr><td>${no(sl++)}<td class="nm">${esc(r.n)}<td>${bn(r.q)}<td>${r.r!==''?bn(r.r):''}<td>${a?bn(a):''}`:'';
   });
   const total=sumTk?bn(+sumTk.toFixed(2)):'';
   $('mtotal').textContent=total;
   const save=$('msave'),old=slipItems(memoNo);if(save)save.disabled=!ordered().some(r=>r.q!==''&&+r.q!==old[r.c]);
   $('memo').innerHTML=`<img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
-<div class="line"><span>${stamp()}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:30px">রিসিপ্ট নং: ${memoNo?bn(num(memoNo)):'—'}</p><p>শোরুম: ${B[branch-1]}</p>
-<table><tr><th>পণ্য<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}</table>
-<div class="line total" style="border:0"><span>মোট টাকা</span><span>৳${total||bn(0)}</span></div><p class="end">ধন্যবাদ!</p>${CREDIT}`;
+<div class="line"><span id="ptime">${stamp()}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:30px">রিসিপ্ট নং: ${memoNo?bn(num(memoNo)):'—'}</p><p>শোরুম: ${B[branch-1]}</p>
+<table class="box"><tr><th>সংখ্যা<th>বিবরণ<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}<tr class="sum"><th colspan="4">মোট<td>৳${total||bn(0)}</tr></table><p class="end">ধন্যবাদ!</p>${CREDIT}`;
 }
 // saves the quantities changed on the showroom receipt page; the server notes the change for the dashboard
 function saveMemo(){
