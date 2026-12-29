@@ -17,9 +17,9 @@ function fill(){
   const total=sumTk?bn(+sumTk.toFixed(2)):'';
   $('mtotal').textContent=total;
   const save=$('msave'),old=slipItems(memoNo);if(save)save.disabled=!ordered().some(r=>r.q!==''&&+r.q!==old[r.c]);
-  $('memo').innerHTML=`<img src="receipt-logo.png" alt="বাগদাদ ব্রেড ফ্যাক্টরি"><p>Phone: 02-41380278<br>bagdadbreadfactory.com</p>
+  $('memo').innerHTML=`<img src="receipt-logo.png?v=2" alt="বাগদাদ ফুডস্"><p>Phone: 02-41380278</p>
 <div class="line"><span id="ptime">${stamp()}</span><span>শোরুম রিসিপ্ট</span></div><p style="font-size:30px">রিসিপ্ট নং: ${memoNo?bn(num(memoNo)):'—'}</p><p>শোরুম: ${B[branch-1]}</p>
-<table class="box"><tr><th>সংখ্যা<th>বিবরণ<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}<tr class="sum"><th colspan="4">মোট<td>৳${total||bn(0)}</tr></table><p class="end">ধন্যবাদ!</p>${CREDIT}`;
+<table class="box"><tr><th>সংখ্যা<th>বিবরণ<th>পরিমাণ<th>দর<th>টাকা</tr>${lines.join('')}<tr class="sum"><th colspan="4">মোট<td>৳${total||bn(0)}</tr></table>${CREDIT}`;
 }
 // saves the quantities changed on the showroom receipt page; the server notes the change for the dashboard
 function saveMemo(){
