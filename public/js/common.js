@@ -2,8 +2,8 @@ document.fonts.load('15px Kalpurush'); // load the receipt font before the first
 document.fonts.load("15px 'DejaVu Sans'");document.fonts.load("bold 15px 'DejaVu Sans'");
 const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
-// receipt date and time, 12-hour with AM/PM
-const stamp=()=>{const t=new Date(),h=t.getHours();return t.toLocaleDateString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+t.toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/[^০-৯:]/g,'')+(h<12?' AM':' PM')};
+// receipt date and time in Bangla, 12-hour
+const stamp=()=>{const t=new Date(),h=t.getHours();return t.toLocaleDateString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+(h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত')+' '+t.toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/[^০-৯:]/g,'')};
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=stamp()};
 const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রিসিপ্ট',prods:'পণ্য'};
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;

@@ -168,3 +168,7 @@ body:not(:has(#view .receipt)) #rsbtn{display:none}
 .receipt.receipt table.box td.nm{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .receipt.receipt table.box .sum th,.receipt.receipt table.box .sum td{text-align:right;font-size:19px;font-weight:800}
 }
+
+/* receipt weight: regular text; only the receipt number and totals are bold. The Boldness setting still adds thickness */
+@media print{.receipt,.receipt *{font-weight:400!important}
+.receipt p[style],.receipt .total,.receipt .total *,.receipt.receipt table.box .sum *{font-weight:700!important}}
