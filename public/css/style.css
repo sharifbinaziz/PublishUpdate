@@ -161,3 +161,14 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 /* bigger product names */
 @media print{.receipt tr td:first-child{font-size:1.25em!important}}
 @media print{.receipt tr td{vertical-align:baseline!important}.receipt td .lead{align-items:baseline}}
+/* receipt settings panel and the values it controls */
+#rsbtn{position:fixed;right:16px;bottom:16px;z-index:20}
+body:not(:has(#view .receipt)) #rsbtn{display:none}
+#rsdlg{width:min(340px,92vw)}#rsdlg label{display:block;margin:14px 0}#rsdlg input{display:block;width:100%;padding:0}
+@media print{#rsbtn,#rsdlg{display:none!important}
+.receipt{zoom:var(--rz,1);width:calc(72mm / var(--rz,1))}
+.receipt,.receipt *{color:var(--rink,#000)!important;-webkit-text-stroke:var(--rstroke,.4px) var(--rink,#000)!important;text-shadow:var(--rglow,none);font-weight:var(--rweight,700)!important}
+.receipt img+p{font-size:calc(18px / max(1,var(--rz,1)))}
+.receipt .line:not(.total){flex-wrap:wrap}
+.receipt .line,.receipt .end,.receipt table{border-top-width:var(--rline,2px);border-color:var(--rink,#000)}
+.receipt th{border-bottom-width:var(--rline,2px);border-color:var(--rink,#000)}}
