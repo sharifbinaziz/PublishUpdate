@@ -172,3 +172,5 @@ body:not(:has(#view .receipt)) #rsbtn{display:none}
 .receipt .line:not(.total){flex-wrap:wrap}
 .receipt .line,.receipt .end,.receipt table{border-top-width:var(--rline,2px);border-color:var(--rink,#000)}
 .receipt th{border-bottom-width:var(--rline,2px);border-color:var(--rink,#000)}}
+/* dashed separator lines, as before */
+@media print{.receipt .line,.receipt .end,.receipt table{border-top-style:dashed}.receipt th{border-bottom-style:dashed}}
