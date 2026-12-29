@@ -176,3 +176,4 @@ body:not(:has(#view .receipt)) #rsbtn{display:none}
 .slip{display:inline-flex}.slip .btn:first-child{border-radius:6px 0 0 6px}.slip .del{margin-left:-1px;border-radius:0 6px 6px 0;color:#c62828}.slip .del:hover{background:#c62828;color:#fff}.slip .del .ic{width:18px;height:18px;vertical-align:middle}
 
 @media print{.receipt .credit{margin-top:18px}}
+@media print{.receipt p.rno{font-size:14px;text-align:left}.receipt p.shop{font-size:24px}.receipt.receipt p.shop{font-weight:700!important}}
