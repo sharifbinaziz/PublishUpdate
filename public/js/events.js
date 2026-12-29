@@ -1,12 +1,13 @@
 document.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,date=$('date').value;
   if(d.go){page=d.go;show();if(page==='order')$('find').focus()}
-  if(d.reset)send('reset',{},'সব অর্ডার, নতুন পণ্য ও বদলানো দাম মুছে যাবে। রিসেট করতে পাসওয়ার্ড দিন');
+  if(d.reset)send('reset',{},'সব অর্ডার, নতুন পণ্য ও বদলানো দাম মুছে যাবে। রিসেট করতে পাসওয়ার্ড দিন',()=>{Object.keys(RATES).forEach(k=>delete RATES[k]);saveRates();return 'হয়ে গেছে।'});
   if(d.cm)setQty(d.cm,items[d.cm]-1);
   if(d.cp)setQty(d.cp,items[d.cp]+1);
   if(d.cx)setQty(d.cx,0);
   if(d.mx){removed.add(key(memoRows()[d.mx]));show()}
   if(d.undo){ordered().forEach(r=>removed.delete(key(r)));show()}
+  if(b.id==='emode'){autoNext=!autoNext;localStorage.setItem('autoNext',autoNext?'1':'');show();if(autoNext)document.querySelector('#view .row input')?.focus();else $('find').focus()}
   if(b.id==='save')saveOrder(cur);
   if(b.id==='msave')saveMemo();
   if(d.slip!==undefined){cur=+d.slip;pick();show();$('find').focus()}
@@ -49,7 +50,13 @@ document.onkeydown=e=>{
   if(page!=='order'||!$('find')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
   const t=e.target;
   if(e.key==='Enter'){
-    if(t.dataset.c){ // stay where you are: keep this row at the same place on screen
+    if(t.dataset.c&&autoNext){ // auto select: Enter goes to the next product, with or without an amount
+      e.preventDefault();
+      const rows=[...document.querySelectorAll('#view .row')],next=rows[rows.indexOf(t.closest('.row'))+1];
+      commit(t);toSearch(); // clears the search, so every product shows again
+      if(next){const i=next.querySelector('input');i.focus({preventScroll:true});i.scrollIntoView({block:'center'})}
+    }
+    else if(t.dataset.c){ // stay where you are: keep this row at the same place on screen
       e.preventDefault();const y=t.getBoundingClientRect().top;commit(t);toSearch();scrollBy({top:t.getBoundingClientRect().top-y,behavior:'instant'})}
     else if(t.id==='find'){
       e.preventDefault();

@@ -12,8 +12,16 @@ const bn=n=>Number(n).toLocaleString('bn-BD',{useGrouping:false}),U={piece:'প�
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 let page='dash',data={orders:[],products:[],slips:[]},cur=0,memoNo=0,listNo=-1,listBr=-1,saving=false,P=[],CUR=[],branch=1,items={};
 const drafts=new Map(),draftKey=()=>$('date').value+'|'+branch+'|'+cur; // unsaved quantities, per date and showroom
-// money at the price of each row's own date
-const money=rows=>+rows.reduce((s,o)=>s+o.qty*((data.day?.find(p=>p.date===o.date&&p.code===o.code)||CUR.find(p=>p.code===o.code))?.price||0),0).toFixed(2);
+// rates adjusted on a showroom receipt, kept on this computer. key: date|showroom|receipt|code
+const RATES=JSON.parse(localStorage.getItem('slipRates')||'{}'),saveRates=()=>localStorage.setItem('slipRates',JSON.stringify(RATES));
+const rateKey=s=>s.date+'|'+s.branch+'|'+s.no+'|'+s.code;
+// money at the product's current price, or the adjusted receipt rate
+const money=rows=>+rows.reduce((s,o)=>{
+  const base=(CUR.find(p=>p.code===o.code)||data.day?.find(p=>p.date===o.date&&p.code===o.code))?.price||0;
+  // a showroom total has no receipt number, so take the differences from its receipts
+  const parts=o.no!==undefined?[o]:data.slips.filter(x=>x.date===o.date&&x.branch===o.branch&&x.code===o.code);
+  return s+o.qty*base+parts.reduce((t,x)=>t+(rateKey(x) in RATES?x.qty*(RATES[rateKey(x)]-base):0),0);
+},0).toFixed(2);
 $('date').value=new Date(Date.now()+30*36e5).toISOString().slice(0,10); // tomorrow, Dhaka
 async function load(){
   try{
@@ -23,7 +31,7 @@ async function load(){
     const full=p=>({...p,price:p.price??PRICES[p.code],cat:p.cat??catOf(p.code)}),order=(a,b)=>a.cat-b.cat||pos(a)-pos(b)||a.code-b.code;
     CUR=[...m.values()].map(full).sort(order); // today's product list
     const d=new Map(CUR.map(p=>[p.code,p]));
-    (data.day||[]).filter(p=>p.date===$('date').value).forEach(p=>d.set(p.code,p));
+    (data.day||[]).filter(p=>p.date===$('date').value).forEach(p=>d.set(p.code,{...p,price:d.get(p.code)?.price??p.price}));
     P=[...d.values()].sort(order);pick();show(); // products as they were on the chosen date
   }catch{$('msg').textContent='চালু করা যায়নি। “Start Bagdad Factory.bat” ফাইল দিয়ে সফটওয়্যারটি খুলুন।'}
 }
@@ -48,12 +56,22 @@ const CREDIT='<p class="credit">Powered by Shadman · sharifbinaziz.web.app</p>'
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
 async function send(path,body,warn,done){
   const go=pass=>fetch('/api/'+path,{method:'POST',headers:pass?{'x-pass':encodeURIComponent(pass)}:{},body:JSON.stringify(body)});
+  // a saved receipt is changed or deleted only after permission
+  if(path==='order'&&body.no&&!await permit(Object.values(body.items).some(q=>q>0)?'আগে সেভ করা এই অর্ডারটি বদলাবেন?':'আগে সেভ করা এই অর্ডারটি ডিলিট করবেন?'))return;
+  const was=path==='product'&&!body.deleted?CUR.find(p=>p.code===body.code)?.price:undefined;
   try{
   let r=await go();
   if(r.status===401){const pass=await ask(warn);if(pass===null)return;r=await go(pass)}
   const text=r.ok?(done?done(await r.json()):'হয়ে গেছে।'):r.status===401?'পাসওয়ার্ড ভুল। কিছু বদলানো হয়নি।':'সেভ হয়নি। তথ্য ঠিক আছে কিনা দেখুন।';
+  if(r.ok&&was!==undefined&&+body.price!==+was){Object.keys(RATES).filter(k=>k.endsWith('|'+body.code)).forEach(k=>delete RATES[k]);saveRates()}
   if(r.ok)await load();toast(text,r.ok);
   }catch{toast('সেভ হয়নি। সফটওয়্যারটি চালু আছে কিনা দেখুন।',false)}
+}
+function permit(text){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<form method="dialog"><p>${text}</p><button class="btn main" value="ok">হ্যাঁ</button> <button class="btn" value="" autofocus>না</button></form>`;
+  document.body.append(d);d.showModal();
+  return new Promise(res=>d.onclose=()=>{res(d.returnValue==='ok');d.remove()});
 }
 let toastTimer;
 function toast(text,ok){
