@@ -147,3 +147,6 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 @font-face{font-family:'DejaVu Sans';font-weight:600 900;src:url(../fonts/DejaVuSans-Bold.ttf)}
 /* receipts: DejaVu Sans; Kalpurush only for Bangla, which DejaVu Sans does not have */
 .receipt,.receipt *{font-family:'DejaVu Sans','Kalpurush',sans-serif!important}
+@media print{.receipt img+p{font-size:18px}}
+.receipt,.receipt *{font-weight:700!important;font-synthesis:weight!important}
+.receipt .lead::before,.receipt .lead::after{content:none!important}
