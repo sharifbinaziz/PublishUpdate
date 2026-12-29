@@ -152,3 +152,12 @@ body.report #report{display:block;padding:12mm;-webkit-box-decoration-break:clon
 .receipt .lead::before,.receipt .lead::after{content:none!important}
 @media print{.receipt p{font-size:21px}.receipt .line:not(.total){font-size:15px}.receipt .lead .u{text-align:right}}
 .receipt .credit{font-family:Arial,sans-serif!important;margin-top:8px}
+/* faint paper: pure black, heavier strokes and lines, larger small text */
+@media print{.receipt,.receipt *{color:#000!important;-webkit-text-stroke:.4px #000!important}
+.receipt .line:not(.total){font-size:16px}.receipt .credit{font-size:11px}.receipt img{filter:grayscale(1) contrast(3)}
+.receipt .line,.receipt .end,.receipt table,.receipt th{border-color:#000;border-top-width:2px;border-top-style:solid}
+.receipt th{border-top:0;border-bottom:2px solid #000}.receipt table{border-bottom:4px double #000}}
+@media print{.receipt .credit{-webkit-text-stroke:.25px #000!important}}
+/* bigger product names */
+@media print{.receipt tr td:first-child{font-size:1.25em!important}}
+@media print{.receipt tr td{vertical-align:baseline!important}.receipt td .lead{align-items:baseline}}
