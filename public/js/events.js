@@ -110,25 +110,24 @@ document.addEventListener('keydown',async e=>{
   const api=window.pywebview?.api;if(!api?.win_print)return print();
   printing=true;onbeforeprint();
   // paper length for this receipt; a long product name takes a second line
-  const memo=r.classList.contains('memo'),wraps=[...r.querySelectorAll('td:first-child')].filter(td=>td.textContent.length>9).length;
-  const z=Math.max(1,getComputedStyle(document.documentElement).getPropertyValue("--rz")||1),mm=Math.max(100,115+r.querySelectorAll("tr").length*(memo?12:14)+wraps*12)*z*z;
+  const memo=r.classList.contains('memo'),wraps=[...r.querySelectorAll('td:first-child')].filter(td=>td.textContent.length>11).length;
+  const z=Math.max(1,getComputedStyle(document.documentElement).getPropertyValue('--rz')||1),mm=Math.max(100,115+r.querySelectorAll('tr').length*(memo?10:11)+wraps*9)*z*z;
   try{if(!await api.win_print(mm/25.4))print()}finally{printing=false}
 });
 load();
 
 // receipt print settings: darkness, size, boldness (kept on this computer)
 (()=>{
-  const KEY='receiptSet',DEF={dark:2,size:100,bold:4};
+  const KEY='receiptSet2',DEF={dark:1,size:100,bold:0};
   let S={...DEF};
   try{S={...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch{}
+  // normal (darkness 1, size 100, boldness 0) is the original receipt
   const apply=()=>{
-    const d=document.documentElement.style,z=S.size/100,g=Math.max(0,S.dark-2);
-    d.setProperty('--rz',z);
-    d.setProperty('--rline',Math.min(S.dark,4)+'px');
-    d.setProperty('--rink',S.dark<2?'#444':'#000');
-    d.setProperty('--rglow',g?[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>`${(x*g*.1).toFixed(2)}px ${(y*g*.1).toFixed(2)}px 0 #000`).join():'none');
+    const d=document.documentElement.style,g=(S.dark-1)*.07;
+    d.setProperty('--rz',S.size/100);
+    d.setProperty('--rline',2+Math.floor((S.dark-1)/3)+'px');
+    d.setProperty('--rglow',g?[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>`${(x*g).toFixed(2)}px ${(y*g).toFixed(2)}px 0 #000`).join():'none');
     d.setProperty('--rstroke',S.bold/10+'px');
-    d.setProperty('--rweight',S.bold?700:400);
   };
   const row=(k,label,min,max,step)=>`<label>${label} <b data-v="${k}"></b><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}"></label>`;
   document.body.insertAdjacentHTML('beforeend',`<button type="button" id="rsbtn" class="btn">রিসিপ্ট সেটিং</button><dialog id="rsdlg"><h3>রিসিপ্ট প্রিন্ট সেটিং</h3>${row('dark','গাঢ় (Darkness)',1,10,1)}${row('size','সাইজ (Size)',80,120,5)}${row('bold','বোল্ড (Boldness)',0,8,1)}<div><button type="button" class="btn" id="rsreset">আগের মতো</button> <button type="button" class="btn" id="rsclose">ঠিক আছে</button></div></dialog>`);
