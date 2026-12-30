@@ -31,8 +31,8 @@ async function load(){
     const full=p=>({...p,price:p.price??PRICES[p.code],cat:p.cat??catOf(p.code)}),order=(a,b)=>a.cat-b.cat||pos(a)-pos(b)||a.code-b.code;
     CUR=[...m.values()].map(full).sort(order); // today's product list
     const d=new Map(CUR.map(p=>[p.code,p]));
-    (data.day||[]).filter(p=>p.date===$('date').value).forEach(p=>d.set(p.code,{...p,price:d.get(p.code)?.price??p.price}));
-    P=[...d.values()].sort(order);pick();show(); // products as they were on the chosen date
+    (data.day||[]).filter(p=>p.date===$('date').value).forEach(p=>{const now=d.get(p.code);d.set(p.code,now?{...now,price:now.price??p.price}:p)});
+    P=[...d.values()].sort(order);pick();show(); // current product info everywhere; a removed product stays on its old receipts
   }catch{$('msg').textContent='চালু করা যায়নি। “Start Bagdad Factory.bat” ফাইল দিয়ে সফটওয়্যারটি খুলুন।'}
 }
 const today=()=>data.orders.filter(o=>o.date===$('date').value);
@@ -70,7 +70,9 @@ async function send(path,body,warn,done){
   const go=pass=>fetch('/api/'+path,{method:'POST',headers:pass?{'x-pass':encodeURIComponent(pass)}:{},body:JSON.stringify(body)});
   // a saved receipt is changed or deleted only after permission
   if(path==='order'&&body.no&&!await permit(Object.values(body.items).some(q=>q>0)?'আগে সেভ করা এই অর্ডারটি বদলাবেন?':'আগে সেভ করা এই অর্ডারটি ডিলিট করবেন?'))return;
-  const was=path==='product'&&!body.deleted?CUR.find(p=>p.code===body.code)?.price:undefined;
+  const old=path==='product'&&!body.deleted?CUR.find(p=>p.code===body.code):undefined,was=old?.price;
+  // changing a product also changes the saved receipts, so ask first
+  if(old&&['bn','en','unit','price','cat'].some(k=>String(old[k]??'')!==String(body[k]??''))&&!await permit(`${name(body.code)} পণ্যের তথ্য বদলাবেন? আগে সেভ করা রিসিপ্টগুলোতেও এই পরিবর্তন হবে।`))return;
   try{
   let r=await go();
   if(r.status===401){const pass=await ask(warn);if(pass===null)return;r=await go(pass)}
