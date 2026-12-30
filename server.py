@@ -145,12 +145,13 @@ c.execute('CREATE TABLE IF NOT EXISTS dayprod(date TEXT, code INTEGER, bn TEXT, 
 c.execute('CREATE TABLE IF NOT EXISTS memoedit(date TEXT, no INTEGER, branch INTEGER, updated TEXT, detail TEXT)')
 c.close()
 # Branch (showroom) list. id is the number saved with orders and receipts; a removed branch is only marked off
+BRANCH_NAMES = ['বাগদাদ ব্রেড ফ্যাক্টরি', 'অক্সিজেন', 'নয়ারহাট', 'গুলবাগ', 'ফিয়েস্তা', 'জামশেদ শাহ রোড']
 def branch_table():  # also run after a restore, as an older copy has no such table
     c = connect()
     with c:
         c.execute('CREATE TABLE IF NOT EXISTS branches(id INTEGER PRIMARY KEY, name TEXT, off INTEGER)')
         if not c.execute('SELECT 1 FROM branches').fetchone():
-            c.executemany('INSERT INTO branches VALUES(?,?,0)', enumerate(['বাগদাদ ব্রেড ফ্যাক্টরি', 'অক্সিজেন', 'নয়ারহাট', 'গুলবাগ', 'ফিয়েস্তা', 'জামশেদ শাহ রোড'], 1))
+            c.executemany('INSERT INTO branches VALUES(?,?,0)', enumerate(BRANCH_NAMES, 1))
     c.close()
 branch_table(); latest()
 
@@ -182,7 +183,11 @@ def gfiles(token, q):
     return json.loads(gapi(token, 'drive/v3/files?' + p))['files']
 def has_data(path):
     c = sqlite3.connect(path)
-    try: return bool(c.execute('SELECT EXISTS(SELECT 1 FROM orders) OR EXISTS(SELECT 1 FROM products)').fetchone()[0])
+    try:
+        if c.execute('SELECT EXISTS(SELECT 1 FROM orders) OR EXISTS(SELECT 1 FROM products)').fetchone()[0]: return True
+        # an edited branch list counts too; an older copy has no branch table
+        if not c.execute("SELECT 1 FROM sqlite_master WHERE name='branches'").fetchone(): return False
+        return c.execute('SELECT id,name,off FROM branches ORDER BY id').fetchall() != [(i, n, 0) for i, n in enumerate(BRANCH_NAMES, 1)]
     finally: c.close()
 
 def gsync():

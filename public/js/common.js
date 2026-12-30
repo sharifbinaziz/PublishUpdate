@@ -48,9 +48,19 @@ const price=c=>{const p=P.find(p=>p.code===c);return p?.price!=null?`৳${bn(p.p
 const catOf=c=>{const i=CATS.findIndex(x=>x[1].includes(c));return i<0?CATS.length-1:i};
 const pos=p=>{const i=CATS[p.cat][1].indexOf(p.code);return i<0?999:i};
 const grouped=(list,row,cols)=>list.map((p,i)=>(p.cat!==list[i-1]?.cat?`<tr class="cat"><th colspan="${cols}">${CATS[p.cat][0]}</th></tr>`:'')+row(p));
-// new order page: no categories; first the printed order form's items in its order, then the rest
-const FORM=[144,153,149,175,176,179,177,170,171,656,'মিনি জেলি বন',173,880,162,155,168,163,161,160,159,158,167,156,157,180,174,172];
-const formPos=p=>{const i=FORM.indexOf(/^মিনি জেল[িী] বন$/.test((p.bn||'').trim())?'মিনি জেলি বন':p.code);return i<0?FORM.length:i};
+// new order page: no categories; the serial of the printed demand form, then the rest.
+// A code, or a name pattern (spaces ignored) for items that are not in the built-in product list
+const FORM=[
+  // left side: butter bun to donut
+  144,153,149,175,176,179,177,170,171,656,173,880,162,155,168,163,161,160,159,158,167,156,157,180,174,172,178,787,150,152,
+  // right side: hot chicken / sub burger to lemon barfi
+  [165,/^(হটচিকেন|(চিকেন)?সাববার্গার)$/],654,166,/^[সশ]াসলিক$/,145,146,154,147,102,101,148,/^এসপিফ্রুটকেক$/,111,[112,/^কালোজাম$/],879,106,982,528,629,115,/^এসপিদ[ইঈ]$/,116,471,863,743,478,833,104,769
+].map(x=>[x].flat());
+const formPos=p=>{ // the name is tried first, so a product added with that name takes its place
+  const n=(p.bn||'').normalize().replace(/[\s\u200c\u200d\u09cd-]/g,'');
+  let i=FORM.findIndex(x=>x.some(m=>m instanceof RegExp&&m.test(n)));
+  if(i<0)i=FORM.findIndex(x=>x.includes(p.code));
+  return i<0?FORM.length:i};
 // small credit line at the bottom of every printed page
 const CREDIT='<p class="credit">Powered by Shadman · sharifbinaziz.web.app</p>';
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
