@@ -48,7 +48,7 @@ function showroomPage(){
   let h='';
     const nos=slipNos();if(!nos.includes(memoNo))memoNo=nos.at(-1)||0;
     const rows=memoRows();
-    h=`<div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><select id="slip">${nos.map(n=>`<option value="${n}" ${n===memoNo?'selected':''}>রিসিপ্ট নং ${bn(num(n))}</option>`).join('')||'<option value="0">রিসিপ্ট নেই</option>'}</select><button class="btn main" onclick="print()">${IC.print} রিসিপ্ট প্রিন্ট</button><button class="btn main" id="msave" disabled>পরিবর্তন সেভ করুন</button>${ordered().length>rows.length?`<button class="btn" data-undo="1">${IC.undo} বাদ দেওয়া পণ্য ফেরত আনুন</button>`:''}</div>`+
+    h=`<div class="bar"><select id="br">${branchOptions(shownIds(),branch)}</select><select id="slip">${nos.map(n=>`<option value="${n}" ${n===memoNo?'selected':''}>রিসিপ্ট নং ${bn(num(n))}</option>`).join('')||'<option value="0">রিসিপ্ট নেই</option>'}</select><button class="btn main" onclick="print()">${IC.print} রিসিপ্ট প্রিন্ট</button><button class="btn main" id="msave" disabled>পরিবর্তন সেভ করুন</button>${ordered().length>rows.length?`<button class="btn" data-undo="1">${IC.undo} বাদ দেওয়া পণ্য ফেরত আনুন</button>`:''}</div>`+
     table(['সংখ্যা','বিবরণ','পরিমাণ','দর','টাকা',''],rows.map((r,i)=>`<tr><td>${no(i)}<td>${esc(r.n)}<td><input autocomplete="off" type="number" min="0" step="any" data-mq="${i}" value="${r.q}"><td><input autocomplete="off" type="number" min="0" step="any" data-mr="${i}" value="${r.r}" aria-label="দর"><td id="amt${i}"><td><button class="btn" data-mx="${i}">${IC.x} বাদ দিন</button>`).concat('<tr><th colspan="4">মোট<th id="mtotal"><th>'))+'<div class="receipt memo" id="memo"></div>';
   return h;
 }

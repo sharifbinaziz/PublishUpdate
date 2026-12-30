@@ -143,7 +143,16 @@ with c:  # receipts saved before this get their showroom number now
 c.execute('CREATE TABLE IF NOT EXISTS dayprod(date TEXT, code INTEGER, bn TEXT, en TEXT, unit TEXT, price REAL, cat INTEGER, PRIMARY KEY(date,code))')
 # Changes saved from the showroom receipt page, shown to the admin on the dashboard
 c.execute('CREATE TABLE IF NOT EXISTS memoedit(date TEXT, no INTEGER, branch INTEGER, updated TEXT, detail TEXT)')
-c.close(); latest()
+c.close()
+# Branch (showroom) list. id is the number saved with orders and receipts; a removed branch is only marked off
+def branch_table():  # also run after a restore, as an older copy has no such table
+    c = connect()
+    with c:
+        c.execute('CREATE TABLE IF NOT EXISTS branches(id INTEGER PRIMARY KEY, name TEXT, off INTEGER)')
+        if not c.execute('SELECT 1 FROM branches').fetchone():
+            c.executemany('INSERT INTO branches VALUES(?,?,0)', enumerate(['বাগদাদ ব্রেড ফ্যাক্টরি', 'অক্সিজেন', 'নয়ারহাট', 'গুলবাগ', 'ফিয়েস্তা', 'জামশেদ শাহ রোড'], 1))
+    c.close()
+branch_table(); latest()
 
 # ---- Google Drive sync: this computer's database is copied to the signed-in Google account ----
 import base64, hashlib, secrets, socket
@@ -231,6 +240,7 @@ def grestore():
         src, out = sqlite3.connect(temp), sqlite3.connect(DB)
         try: src.backup(out)
         finally: out.close(); src.close()
+        branch_table()
         latest()
     return f"Restored {found[0]['name']}. Close the software and open it again."
 
@@ -262,7 +272,8 @@ class App(SimpleHTTPRequestHandler):
         rows = lambda q, a=(): [dict(r) for r in c.execute(q, a)]
         out = {'orders': rows("SELECT * FROM orders WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d)), 'products': rows('SELECT * FROM products'),
                'slips': rows('SELECT s.*,b.bno FROM slips s LEFT JOIN slipbn b ON b.date=s.date AND b.no=s.no WHERE s.date=? ORDER BY s.rowid', (d,)),
-               'next': {b: next_bno(c, d, b) for b in range(1, 7)}}
+               'branches': rows('SELECT * FROM branches ORDER BY id')}
+        out['next'] = {b['id']: next_bno(c, d, b['id']) for b in out['branches']}
         out['edits'] = rows('SELECT e.*,b.bno FROM memoedit e LEFT JOIN slipbn b ON b.date=e.date AND b.no=e.no WHERE e.date=? ORDER BY e.rowid DESC', (d,))
         out['day'] = rows("SELECT * FROM dayprod WHERE date BETWEEN date(?,'-6 day') AND ?", (d, d))
         c.close(); self.reply(out)
@@ -278,7 +289,6 @@ class App(SimpleHTTPRequestHandler):
             if action == 'login' and cfg.get('GOOGLE_ID'): glogin(self.server.server_port)
             elif action == 'sync': gsync()
             elif action in ('logout', 'restore'):
-                if not allowed: return self.reply({}, 401)
                 if action == 'logout':
                     with glock:
                         if os.path.exists(GFILE): os.remove(GFILE)
@@ -295,7 +305,6 @@ class App(SimpleHTTPRequestHandler):
                 c = connect()
                 try:
                     if self.path == '/api/product':
-                        if not allowed: return self.reply({}, 401)
                         if int(b['code']) <= 0 or not b['en']: raise ValueError
                         daily()
                         with c:  # days that already have orders keep the old name and price
@@ -304,14 +313,13 @@ class App(SimpleHTTPRequestHandler):
                         with c: c.execute('INSERT OR REPLACE INTO products(code,bn,en,unit,deleted,price,cat) VALUES(?,?,?,?,?,?,?)', (int(b['code']), b.get('bn', ''), b['en'], b['unit'], 1 if b.get('deleted') else 0, None if b.get('price') in (None, '') else float(b['price']), b.get('cat')))
                     elif self.path == '/api/order':
                         date, branch = b['date'], int(b['branch'])
-                        if not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not 1 <= branch <= 6: raise ValueError
+                        if not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not c.execute('SELECT 1 FROM branches WHERE id=?', (branch,)).fetchone(): raise ValueError
                         rows = [(date, branch, int(k), float(v), datetime.datetime.now().astimezone().isoformat()) for k, v in b['items'].items() if 0 < float(v) < 100000]
                         no = int(b.get('no') or 0)  # 0 means a new receipt
                         if no:
                             if not c.execute('SELECT 1 FROM slips WHERE date=? AND no=? AND branch=?', (date, no, branch)).fetchone(): raise ValueError
                             if b.get('memo') and not rows: raise ValueError  # this page can change a receipt, not empty it
-                            if not allowed and not b.get('memo'): return self.reply({}, 401)  # showroom receipt changes need no password; the dashboard lists them
-                        elif not rows: raise ValueError
+                        elif not rows or c.execute('SELECT off FROM branches WHERE id=?', (branch,)).fetchone()[0]: raise ValueError
                         daily()
                         with c:
                             if no and b.get('memo'):  # keep what was changed, old and new quantity
@@ -329,6 +337,16 @@ class App(SimpleHTTPRequestHandler):
                             c.execute('DELETE FROM orders WHERE date=? AND branch=?', (date, branch))
                             c.execute('INSERT INTO orders SELECT date,branch,code,ROUND(SUM(qty),3),MAX(updated) FROM slips WHERE date=? AND branch=? GROUP BY date,branch,code', (date, branch))
                         saved = no
+                    elif self.path == '/api/branch':
+                        bid, name, off = int(b.get('id') or 0), ' '.join(str(b['name']).split()), 1 if b.get('off') else 0  # id 0 means a new branch
+                        others = c.execute('SELECT name,off FROM branches WHERE id<>?', (bid,)).fetchall()
+                        if not 0 < len(name) <= 40 or any(r['name'] == name for r in others): raise ValueError
+                        if off and all(r['off'] for r in others): raise ValueError  # one branch must remain
+                        if bid and not c.execute('SELECT 1 FROM branches WHERE id=?', (bid,)).fetchone(): raise ValueError
+                        daily()
+                        with c:
+                            if bid: c.execute('UPDATE branches SET name=?, off=? WHERE id=?', (name, off, bid))
+                            else: c.execute('INSERT INTO branches SELECT IFNULL(MAX(id),0)+1,?,? FROM branches', (name, off))
                     elif self.path == '/api/reset':
                         if not allowed: return self.reply({}, 401)
                         copy_to(os.path.join(BACK, f'before-reset-{datetime.datetime.now():%Y%m%d-%H%M%S}.db'))

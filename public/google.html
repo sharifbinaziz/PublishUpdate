@@ -1,7 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BBF Supply Chain Management</title>
 <style>body{font-family:'Segoe UI',Arial,sans-serif;max-width:520px;margin:48px auto;padding:0 20px;color:#10291c}button{font:inherit;padding:9px 16px;margin:0 8px 8px 0;cursor:pointer}a{color:#0a7a3b}</style></head><body>
 <a href="/">← Back to the software</a><h1>Google Sync</h1><p id="status">Checking…</p>
-<input id="pass" type="password" placeholder="Software password (restore, sign out)" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-bottom:12px">
 <button data-a="login">Sign in with Google</button><button data-a="sync">Sync now</button><button data-a="restore">Restore from Google</button><button data-a="logout">Sign out</button><p id="msg"></p>
 <script>
 const $=id=>document.getElementById(id);
@@ -14,7 +13,7 @@ document.onclick=async e=>{
   const a=e.target.dataset.a;if(!a)return;
   if(a==='restore'&&$('msg').dataset.sure!=='1'){$('msg').dataset.sure='1';return $('msg').textContent='This replaces the data on this computer. Press Restore again to continue.'}
   $('msg').dataset.sure='';$('msg').textContent='Please wait…';
-  const r=await fetch('/api/google/'+a,{method:'POST',headers:{'x-pass':encodeURIComponent($('pass').value)}});
+  const r=await fetch('/api/google/'+a,{method:'POST'});
   $('msg').textContent=r.status===401?'Wrong password.':r.ok?(await r.json()).message||'':'That did not work.';show();
 };
 show();setInterval(show,5000);

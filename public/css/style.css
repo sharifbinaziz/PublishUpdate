@@ -177,3 +177,5 @@ body:not(:has(#view .receipt)) #rsbtn{display:none}
 
 @media print{.receipt .credit{margin-top:18px}}
 @media print{.receipt p.rno{font-size:14px;text-align:left}.receipt p.shop{font-size:24px}.receipt.receipt p.shop{font-weight:700!important}}
+
+td input[data-bname]{width:100%;max-width:340px}

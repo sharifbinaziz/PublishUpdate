@@ -1,11 +1,11 @@
 document.fonts.load('15px Kalpurush'); // load the receipt font before the first print
 document.fonts.load("15px 'DejaVu Sans'");document.fonts.load("bold 15px 'DejaVu Sans'");
-const B=['বাগদাদ ব্রেড ফ্যাক্টরি','অক্সিজেন','নয়ারহাট','গুলবাগ','ফিয়েস্তা','জামশেদ শাহ রোড'];
+const B=[]; // branch names, filled by pages/branches.js
 const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 // receipt date and time in Bangla, 12-hour
 const stamp=()=>{const t=new Date(),h=t.getHours();return t.toLocaleDateString('bn-BD',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+(h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত')+' '+t.toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/[^০-৯:]/g,'')};
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=stamp()};
-const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রিসিপ্ট',prods:'পণ্য'};
+const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রিসিপ্ট',prods:'পণ্য',branches:'শাখা'};
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={cal:svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'),shop:svg('M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6'),box:svg('M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'),trash:svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),print:svg('M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z'),undo:svg('M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12'),x:svg('M6 6l12 12M18 6L6 18'),lock:svg('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'),check:svg('M5 12l5 5 9-10')};
 const bn=n=>Number(n).toLocaleString('bn-BD',{useGrouping:false}),U={piece:'পিস',kg:'কেজি',pack:'প্যাকেট',litre:'লিটার'};
@@ -25,7 +25,7 @@ const money=rows=>+rows.reduce((s,o)=>{
 $('date').value=new Date(Date.now()+30*36e5).toISOString().slice(0,10); // tomorrow, Dhaka
 async function load(){
   try{
-    const r=await fetch('/api/data?date='+$('date').value);if(!r.ok)throw 0;data=await r.json();
+    const r=await fetch('/api/data?date='+$('date').value);if(!r.ok)throw 0;data=await r.json();setBranches(data.branches);
     const m=new Map(PRODUCTS.map(p=>[p.code,p]));
     data.products.forEach(p=>p.deleted?m.delete(p.code):m.set(p.code,p));
     const full=p=>({...p,price:p.price??PRICES[p.code],cat:p.cat??catOf(p.code)}),order=(a,b)=>a.cat-b.cat||pos(a)-pos(b)||a.code-b.code;
@@ -92,10 +92,11 @@ const card=(icon,label,value,cls='')=>`<div class="card ${cls}"><i>${icon}</i><b
 const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}`).join('')}</tr>${rows.join('')||'<tr><td colspan="9">এখনো কিছু নেই</tr>'}</table></div>`;
 function show(){
   const t=today(),total=sum(t,'code');
+  checkBranch();
   $('title').textContent=PAGES[page];$('msg').textContent='';$('bndate').textContent=day($('date').value);
   const v=$('view');if(v.dataset.p!==page){v.dataset.p=page;v.classList.remove('in');void v.offsetWidth;v.classList.add('in')}
   $('menu').innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-go="${k}" class="${k===page?'on':''}">${v}</button>`).join('');
-  const h={dash:dashPage,order:orderPage,list:factoryPage,memo:showroomPage,prods:productsPage}[page](t,total);
+  const h={dash:dashPage,order:orderPage,list:factoryPage,memo:showroomPage,prods:productsPage,branches:branchesPage}[page](t,total);
   $('view').innerHTML=h;
   if(page==='memo')fill();
   if(page==='order')side();

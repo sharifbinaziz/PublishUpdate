@@ -4,7 +4,7 @@ const editRows=()=>(data.edits||[]).map(e=>`<tr><td>${B[e.branch-1]}<td>নং $
 // one row per showroom: its receipts and money. Used by the dashboard and the A4 report
 function shopSummary(t){
   const slips=data.slips.filter(x=>x.date===$('date').value);
-  return B.map((n,i)=>{const r=t.filter(o=>o.branch===i+1),mine=slips.filter(x=>x.branch===i+1);
+  return shownIds().map(id=>{const i=id-1,n=B[i],r=t.filter(o=>o.branch===i+1),mine=slips.filter(x=>x.branch===i+1);
     const list=[...new Set(mine.map(x=>x.no))].sort((a,b)=>a-b).map(no=>{const x=mine.filter(y=>y.no===no);return `নং ${bn(x[0].bno??no)}: ৳${bn(money(x))}`});
     return{n,i,count:r.length,m:money(r),list}});
 }

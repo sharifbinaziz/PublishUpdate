@@ -25,13 +25,13 @@ function deleteSlip(no){
   }).finally(()=>saving=false);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dslip]');if(b)deleteSlip(+b.dataset.dslip)});
-// Ctrl+Shift+S: choose the branch to save this order to (click, or press 1-6)
+// Ctrl+Shift+S: choose the branch to save this order to (click, or press 1-9)
 function saveTo(){
   if(cur)return toast(`এটি পুরোনো রিসিপ্ট নং ${bn(num(cur))}। “রিসিপ্ট আপডেট” বোতাম চাপুন।`,false);
   if(!Object.values(items).some(q=>q>0))return toast('আগে পরিমাণ দিন।',false);
   const d=document.createElement('dialog');
-  d.innerHTML=`<form method="dialog"><p>কোন শাখায় সেভ করবেন?</p>${B.map((n,i)=>`<button class="btn pick" value="${i+1}">${bn(i+1)}. ${n}${slipNos(i+1).length?` (রিসিপ্ট ${bn(slipNos(i+1).length)} টি)`:''}</button>`).join('')}<button class="btn pick" value="">বাতিল</button></form>`;
-  d.onkeydown=e=>{const n='123456'.indexOf(e.key);if(e.key.length===1&&n>=0){e.preventDefault();d.close(String(n+1))}};
+  d.innerHTML=`<form method="dialog"><p>কোন শাখায় সেভ করবেন?</p>${activeIds().map((id,i)=>`<button class="btn pick" value="${id}">${bn(i+1)}. ${B[id-1]}${slipNos(id).length?` (রিসিপ্ট ${bn(slipNos(id).length)} টি)`:''}</button>`).join('')}<button class="btn pick" value="">বাতিল</button></form>`;
+  d.onkeydown=e=>{const id=activeIds()['123456789'.indexOf(e.key)];if(e.key.length===1&&id){e.preventDefault();d.close(String(id))}};
   d.onclose=()=>{const n=+d.returnValue;d.remove();if(!n)return;const s=inOrder();branch=n;seqs.set(draftKey(),s);show();saveOrder(0)};
   document.body.append(d);d.showModal();
 }
@@ -83,7 +83,7 @@ function side(){
 document.addEventListener('change',e=>{const c=e.target.dataset.cq;if(c!==undefined)setQty(c,+e.target.value)});
 function orderPage(){
   let h='';
-  h=`<div class="osplit"><div><div class="bar"><select id="br">${B.map((n,i)=>`<option value="${i+1}" ${i+1===branch?'selected':''}>${n}</option>`).join('')}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">${cur?`রিসিপ্ট নং ${bn(num(cur))} আপডেট করুন`:'অর্ডার সেভ করুন'}</button></div>`+
+  h=`<div class="osplit"><div><div class="bar"><select id="br">${branchOptions(activeIds(),branch)}</select><input autocomplete="off" id="find" placeholder="নাম বা কোড খুঁজুন"><button class="btn main" id="save">${cur?`রিসিপ্ট নং ${bn(num(cur))} আপডেট করুন`:'অর্ডার সেভ করুন'}</button></div>`+
     `<div class="card slipbar${cur?' old':''}"><b>${cur?`পুরোনো রিসিপ্ট নং ${bn(num(cur))} বদলাচ্ছেন`:`নতুন অর্ডার — রিসিপ্ট নং ${bn(nextNum())}`}</b><div class="bar"><span>${B[branch-1]}-এর এই দিনের রিসিপ্ট:</span>${slipNos().map(n=>`<span class="slip"><button class="btn${n===cur?' main':''}" data-slip="${n}">রিসিপ্ট নং ${bn(num(n))}</button><button class="btn del" data-dslip="${n}" title="রিসিপ্ট নং ${bn(num(n))} ডিলিট" aria-label="রিসিপ্ট নং ${bn(num(n))} ডিলিট">${IC.trash}</button></span>`).join('')||'<span>এখনো নেই</span>'}<button class="btn${cur?'':' main'}" data-slip="0">+ নতুন অর্ডার</button><button class="btn" id="emode" title="চাপলে সিস্টেম বদলাবে">⇄ ${autoNext?'অটো সিলেক্ট সিস্টেম':'সার্চ সিস্টেম'}</button></div><small>${cur?'পরিমাণ বদলে “আপডেট” চাপুন। বাদ দিতে পরিমাণে ০ দিন।':'একই শোরুম থেকে আবার অর্ডার এলে নতুন রিসিপ্ট হিসেবে সেভ হবে। পুরোনোটা বদলাতে তার বোতাম চাপুন।'}</small></div>`+
     table(['পণ্য','দাম / একক','পরিমাণ'],[...P].sort((a,b)=>formPos(a)-formPos(b)).map(p=>`<tr class="row" data-s="${p.code} ${esc(p.bn+' '+p.en).toLowerCase()}"><td>${name(p.code)}<td>${price(p.code)}<td><input autocomplete="off" type="number" min="0" step="any" data-c="${p.code}">`))+'</div><aside id="side"></aside></div>';
   return h;

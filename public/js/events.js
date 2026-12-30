@@ -12,7 +12,7 @@ document.onclick=e=>{
   if(b.id==='msave')saveMemo();
   if(d.slip!==undefined){cur=+d.slip;pick();show();$('find').focus()}
   if(d.pe){const p=CUR.find(p=>p.code==d.pe);for(const k of['code','bn','en','unit','price','cat'])$(k).value=p[k]??'';scrollTo(0,0)}
-  if(d.pd)send('product',{...CUR.find(p=>p.code==d.pd),deleted:1,keep:CUR});
+  if(d.pd)permit(`${name(+d.pd)} পণ্যটি মুছবেন?`).then(ok=>ok&&send('product',{...CUR.find(p=>p.code==d.pd),deleted:1,keep:CUR}));
   if(b.id==='addp')send('product',{code:+$('code').value,bn:$('bn').value,en:$('en').value,unit:$('unit').value,price:$('price').value,cat:+$('cat').value,keep:CUR});
 };
 document.oninput=e=>{
@@ -38,7 +38,7 @@ addEventListener('keydown',()=>{ // runs last, after search has taken the focus
   if(!pad||(pad.dialog&&!pad.dialog.open))return;
   if(document.activeElement.matches('input:not([type=date])'))document.execCommand('insertText',false,pad.ch);
 });
-const SAVE_ID={order:'save',prods:'addp',memo:'msave'};
+const SAVE_ID={order:'save',prods:'addp',memo:'msave',branches:'addbr'};
 document.onkeydown=e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){
     e.preventDefault(); // Ctrl+S saves the order or the product
