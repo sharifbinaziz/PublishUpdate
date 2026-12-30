@@ -2,7 +2,7 @@
 const typed={},removed=new Set(),no=i=>bn(i+1).padStart(2,'০');
 const key=r=>$('date').value+'|'+branch+'|'+memoNo+'|'+r.c;
 const ordered=()=>{const o=slipItems(memoNo);
-  const list=P.filter(p=>p.code in o).map(p=>({c:p.code,n:p.bn||p.en,r:p.price??'',b:p.price??''}));
+  const list=inForm().filter(p=>p.code in o).map(p=>({c:p.code,n:p.bn||p.en,r:p.price??'',b:p.price??''}));
   Object.keys(o).forEach(c=>{if(!list.some(x=>x.c===+c))list.push({c:+c,n:bn(c),r:'',b:''})});
   return list.map(x=>({...x,q:typed[key(x)]??o[x.c],r:RATES[key(x)]??x.r}))};
 const forgetTyped=prefix=>Object.keys(typed).filter(k=>k.startsWith(prefix)).forEach(k=>delete typed[k]);

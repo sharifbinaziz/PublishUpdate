@@ -61,6 +61,8 @@ const formPos=p=>{ // the name is tried first, so a product added with that name
   let i=FORM.findIndex(x=>x.some(m=>m instanceof RegExp&&m.test(n)));
   if(i<0)i=FORM.findIndex(x=>x.includes(p.code));
   return i<0?FORM.length:i};
+// the products in the form's serial, for the receipts
+const inForm=()=>[...P].sort((a,b)=>formPos(a)-formPos(b));
 // small credit line at the bottom of every printed page
 const CREDIT='<p class="credit">Powered by Shadman · sharifbinaziz.web.app</p>';
 const sum=(rows,k)=>rows.reduce((t,o)=>(t[o[k]]=+((t[o[k]]||0)+o.qty).toFixed(2),t),{});
