@@ -14,7 +14,7 @@ const shownIds=()=>BRANCHES.filter(b=>!b.off||data.slips.some(s=>s.branch===b.id
 const branchOptions=(ids,sel)=>ids.map(id=>`<option value="${id}" ${id===sel?'selected':''}>${B[id-1]}</option>`).join('');
 // keeps the chosen branch valid for the page that is open
 function checkBranch(){
-  const ids=page==='order'?activeIds():page==='memo'?shownIds():null;
+  const ids=page==='order'||page==='supply'?activeIds():page==='memo'?shownIds():null;
   if(ids&&!ids.includes(branch)){branch=ids[0];cur=memoNo=0;pick()}
   if(listBr>0&&!shownIds().includes(listBr))listBr=listNo=-1;
 }

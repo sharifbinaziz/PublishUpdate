@@ -5,7 +5,7 @@ const dmy=d=>d.split('-').reverse().join('/').replace(/\d/g,n=>bn(n));
 // receipt date: the day the order is for (not the printing day), without time
 const stamp=()=>dmy($('date').value);
 onbeforeprint=()=>{const e=document.getElementById('ptime');if(e)e.textContent=stamp()};
-const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',memo:'শোরুম রিসিপ্ট',prods:'পণ্য',branches:'শাখা'};
+const PAGES={dash:'ড্যাশবোর্ড',order:'নতুন অর্ডার',list:'কারখানার তালিকা',supply:'সাপ্লাই',memo:'শোরুম রিসিপ্ট',prods:'পণ্য',branches:'শাখা'};
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={cal:svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'),shop:svg('M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6'),box:svg('M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'),trash:svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),print:svg('M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z'),undo:svg('M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12'),x:svg('M6 6l12 12M18 6L6 18'),lock:svg('M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'),check:svg('M5 12l5 5 9-10')};
 const bn=n=>Number(n).toLocaleString('bn-BD',{useGrouping:false}),U={piece:'পিস',kg:'কেজি',pack:'প্যাকেট',litre:'লিটার'};
@@ -110,7 +110,7 @@ function show(){
   $('title').textContent=PAGES[page];$('msg').textContent='';$('bndate').textContent=day($('date').value);
   const v=$('view');if(v.dataset.p!==page){v.dataset.p=page;v.classList.remove('in');void v.offsetWidth;v.classList.add('in')}
   $('menu').innerHTML=Object.entries(PAGES).map(([k,v])=>`<button data-go="${k}" class="${k===page?'on':''}">${v}</button>`).join('');
-  const h={dash:dashPage,order:orderPage,list:factoryPage,memo:showroomPage,prods:productsPage,branches:branchesPage}[page](t,total);
+  const h={dash:dashPage,order:orderPage,list:factoryPage,supply:supplyPage,memo:showroomPage,prods:productsPage,branches:branchesPage}[page](t,total);
   $('view').innerHTML=h;
   if(page==='memo')fill();
   if(page==='order')side();

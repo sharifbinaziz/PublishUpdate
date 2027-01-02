@@ -38,7 +38,7 @@ addEventListener('keydown',()=>{ // runs last, after search has taken the focus
   if(!pad||(pad.dialog&&!pad.dialog.open))return;
   if(document.activeElement.matches('input:not([type=date])'))document.execCommand('insertText',false,pad.ch);
 });
-const SAVE_ID={order:'save',prods:'addp',memo:'msave',branches:'addbr'};
+const SAVE_ID={order:'save',prods:'addp',memo:'msave',supply:'ssave',branches:'addbr'};
 document.onkeydown=e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyS'){
     e.preventDefault(); // Ctrl+S saves the order or the product
